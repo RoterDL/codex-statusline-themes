@@ -1,9 +1,10 @@
 // @ts-check
 // Theme 注册表。新增 Theme：在 themes/ 下实现一个导出 Theme 对象的模块，再加进 THEMES。
 // id 同时是 MCP tool 名和资源 URI 的末段，发布后不能改名或删除（ADR-0001）。
-import { capsuleTheme } from "./capsule.js";
-import { zen } from "./zen.js";
 import { aurora } from "./aurora.js";
+import { capsuleTheme } from "./capsule.js";
+import { quest } from "./quest.js";
+import { zen } from "./zen.js";
 
 /**
  * @typedef {import("../../types/statusline.js").UiTree} UiTree
@@ -22,4 +23,4 @@ import { aurora } from "./aurora.js";
  */
 
 /** @type {readonly Theme[]} */
-export const THEMES = [capsuleTheme, zen, aurora];
+export const THEMES = [capsuleTheme, zen, aurora, quest];

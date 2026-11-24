@@ -50,6 +50,7 @@ const TOOLS = [
   ["capsule", "Capsule"],
   ["zen", "Zen"],
   ["aurora", "Aurora"],
+  ["quest", "Quest"],
 ];
 
 test("tools/list 返回全部 Theme，每个入口唯一，带 title", () => {

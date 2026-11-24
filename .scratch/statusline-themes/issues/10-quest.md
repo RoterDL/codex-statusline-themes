@@ -11,13 +11,13 @@
 
 **Blocked by:** 06 (Capsule 与共享绘制工具)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `tools/list` 新增 `quest`，title 是 "Quest"，URI 是 `ui://codex-statusline-themes/quest`，入口唯一
-- [ ] 等级随累计输出 token 按对数单调增长，最低 1 级；累计 token 缺失时为 1 级
-- [ ] 职业映射符合上面的描述，覆盖所有已知推理等级和缺失的情况
-- [ ] `HP` 和 `MP` 各 10 格，按剩余百分比填充；数据缺失时显示占位符 `--`
-- [ ] `HP` 和 `MP` 在 warning 和 danger 时变色（在 UI Tree 上做样式断言）
-- [ ] Busy 时省略号逐帧变化；空闲时，不同时间的两次读取得到完全相同的 UI Tree
-- [ ] 宽度 80 的 golden 里，一组红心或菱形没有被拆到两行
-- [ ] 稳定性测试和 golden 测试都覆盖 Quest：全部预设场景，宽度 100 和 80
+- [x] `tools/list` 新增 `quest`，title 是 "Quest"，URI 是 `ui://codex-statusline-themes/quest`，入口唯一
+- [x] 等级随累计输出 token 按对数单调增长，最低 1 级；累计 token 缺失时为 1 级
+- [x] 职业映射符合上面的描述，覆盖所有已知推理等级和缺失的情况
+- [x] `HP` 和 `MP` 各 10 格，按剩余百分比填充；数据缺失时显示占位符 `--`
+- [x] `HP` 和 `MP` 在 warning 和 danger 时变色（在 UI Tree 上做样式断言）
+- [x] Busy 时省略号逐帧变化；空闲时，不同时间的两次读取得到完全相同的 UI Tree
+- [x] 宽度 80 的 golden 里，一组红心或菱形没有被拆到两行
+- [x] 稳定性测试和 golden 测试都覆盖 Quest：全部预设场景，宽度 100 和 80
