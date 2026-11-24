@@ -75,7 +75,7 @@ test("按 bin 名称启动安装后的包：按换行分帧收发 initialize、t
   assert.deepEqual(parseError, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
   assert.equal(invalid.error.code, -32600);
   assert.equal(tools.id, 2);
-  assert.deepEqual(tools.result.tools.map((/** @type {any} */ t) => t.name), ["capsule", "zen"]);
+  assert.deepEqual(tools.result.tools.map((/** @type {any} */ t) => t.name), ["capsule", "zen", "quest"]);
   assert.equal(read.id, "r");
   assert.equal(read.result.contents[0].uri, ZEN_URI);
   assert.ok(validateUiTree(JSON.parse(read.result.contents[0].text)).ok);
