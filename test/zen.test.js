@@ -149,3 +149,54 @@ test("Zen 在可选字段全部缺失时用 -- 占位上下文，省略项目和
   const text = plainText(reader("zen")({ thread: { model: { display_name: "o3" } } }));
   assert.equal(text, "● o3 · ctx --");
 });
+
+/** @param {string} state */
+function withState(state) {
+  const s = fullSnapshot();
+  s.thread.agent.state = state;
+  return s;
+}
+
+/** @param {import("../types/statusline.js").UiTree} tree 行首圆点 */
+const dotOf = (tree) => plainText(tree).slice(0, 1);
+
+test("Busy 时 Zen 的圆点每秒在 ●/○ 之间切换", () => {
+  for (const state of ["thinking", "working"]) {
+    let clock = 1_000_000;
+    const read = reader("zen", { now: () => clock });
+    const dots = [];
+    for (let i = 0; i < 4; i++) {
+      dots.push(dotOf(read(withState(state))));
+      clock += 1000;
+    }
+    for (const dot of dots) assert.match(dot, /^[●○]$/);
+    for (let i = 1; i < dots.length; i++) assert.notEqual(dots[i], dots[i - 1], `${state}：第 ${i} 秒切换`);
+  }
+});
+
+test("Busy 时同一秒内的两次读取，圆点不变", () => {
+  let clock = 1_000_000;
+  const read = reader("zen", { now: () => clock });
+  const first = dotOf(read(withState("thinking")));
+  clock += 400;
+  assert.equal(dotOf(read(withState("thinking"))), first);
+});
+
+test("空闲时 Zen 的圆点静止为 ●，Busy 之后回到空闲也一样", () => {
+  let clock = 1_000_000;
+  const read = reader("zen", { now: () => clock });
+  for (const state of ["ready", "thinking", "thinking", "thinking", "ready", "ready"]) {
+    const dot = dotOf(read(withState(state)));
+    if (state === "ready") assert.equal(dot, "●", `t=${clock}`);
+    clock += 1000;
+  }
+});
+
+test("Busy 之后空闲时，不同时间的两次读取返回完全相同的 UI Tree", () => {
+  let clock = 1_000_000;
+  const read = reader("zen", { now: () => clock });
+  for (let i = 0; i < 3; i++, clock += 1000) read(withState("working"));
+  const first = read(withState("ready"));
+  clock += 37_000;
+  assert.deepEqual(read(withState("ready")), first);
+});

@@ -6,9 +6,10 @@ import { zen } from "./zen.js";
 /**
  * @typedef {import("../../types/statusline.js").UiTree} UiTree
  * @typedef {import("../snapshot.js").View} View
+ * @typedef {import("../history.js").History} History
  * @typedef {import("../snapshot.js").GitView} GitView
- * @typedef {{ view: View, git: GitView | null }} RenderInput
- *   渲染函数的输入；git 为 null 表示不在仓库里或探测失败。后续会加入会话历史派生值
+ * @typedef {{ view: View, history: History, git: GitView | null }} RenderInput
+ *   渲染函数的输入；history 是会话历史派生值；git 为 null 表示不在仓库里或探测失败
  * @typedef {{
  *   id: string,
  *   title: string,

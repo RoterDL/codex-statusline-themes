@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { THEMES } from "./themes/index.js";
 import { normalizeGit, normalizeSnapshot, snapshotCwd } from "./snapshot.js";
 import { createGitProbe } from "./git.js";
+import { createHistory } from "./history.js";
 import { validateUiTree } from "./validate.js";
 
 /**
@@ -43,6 +44,7 @@ export function themeUri(theme) {
 export function createHandler(options = {}) {
   const now = options.now ?? Date.now;
   const themes = options.themes ?? THEMES;
+  const history = createHistory();
   const probeGit = options.git ?? createGitProbe({ now });
 
   /** @param {unknown} snapshot 探测出错时视为"无" */
@@ -104,8 +106,10 @@ export function createHandler(options = {}) {
       case "resources/read": {
         const theme = themeFrom(params, "uri");
         const snapshot = /** @type {any} */ (params)._meta?.[SNAPSHOT_KEY];
+        const nowMs = now();
         const git = gitFor(snapshot);
-        const input = { view: normalizeSnapshot(snapshot, now(), git), git: normalizeGit(git) };
+        const view = normalizeSnapshot(snapshot, nowMs, git);
+        const input = { view, history: history.record(view, nowMs), git: normalizeGit(git) };
         return { contents: [{ uri: themeUri(theme), mimeType: "application/json", text: renderSafely(theme, input) }] };
       }
       default:
