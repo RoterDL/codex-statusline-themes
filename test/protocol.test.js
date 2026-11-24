@@ -49,6 +49,7 @@ test("结构不合法的请求返回 -32600，id 为 null", () => {
 const TOOLS = [
   ["capsule", "Capsule"],
   ["zen", "Zen"],
+  ["mission", "Mission Control"],
 ];
 
 test("tools/list 返回全部 Theme，每个入口唯一，带 title", () => {
