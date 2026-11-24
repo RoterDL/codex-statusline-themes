@@ -14,13 +14,13 @@ Busy 时渐变的色相每秒流动一格。空闲时色相冻结，但重置倒
 
 **Blocked by:** 06 (Capsule 与共享绘制工具)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `tools/list` 新增 `aurora`，title 是 "Aurora"，URI 是 `ui://codex-statusline-themes/aurora`，入口唯一
-- [ ] 模型名和进度条逐字渐变；进度条颜色随用量从青绿过渡到琥珀，再到品红
-- [ ] 显示 5h 重置倒计时；`resets_at` 缺失时省略倒计时
-- [ ] Busy 时色相每秒流动一格
-- [ ] 空闲语义：同一个非 Busy 的 Snapshot，推进假时钟 60 秒后再读一次，渐变颜色完全相同，倒计时减少 1 分钟
-- [ ] 样式断言：直接检查 `resources/read` 返回的 UI Tree，模型名的渐变里至少有两种不同的 hex 颜色
-- [ ] 输入超长的模型名、项目名、分支名时，UI Tree 节点数仍在 256 以内，并且通过校验器检查
-- [ ] 稳定性测试和 golden 测试都覆盖 Aurora：全部预设场景，宽度 100 和 80
+- [x] `tools/list` 新增 `aurora`，title 是 "Aurora"，URI 是 `ui://codex-statusline-themes/aurora`，入口唯一
+- [x] 模型名和进度条逐字渐变；进度条颜色随用量从青绿过渡到琥珀，再到品红
+- [x] 显示 5h 重置倒计时；`resets_at` 缺失时省略倒计时
+- [x] Busy 时色相每秒流动一格
+- [x] 空闲语义：同一个非 Busy 的 Snapshot，推进假时钟 60 秒后再读一次，渐变颜色完全相同，倒计时减少 1 分钟
+- [x] 样式断言：直接检查 `resources/read` 返回的 UI Tree，模型名的渐变里至少有两种不同的 hex 颜色
+- [x] 输入超长的模型名、项目名、分支名时，UI Tree 节点数仍在 256 以内，并且通过校验器检查
+- [x] 稳定性测试和 golden 测试都覆盖 Aurora：全部预设场景，宽度 100 和 80
