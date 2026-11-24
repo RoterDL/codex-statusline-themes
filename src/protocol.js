@@ -3,8 +3,12 @@
 import { readFileSync } from "node:fs";
 import { THEMES } from "./themes/index.js";
 import { normalizeSnapshot } from "./snapshot.js";
+import { validateUiTree } from "./validate.js";
 
-/** @typedef {import("./themes/index.js").Theme} Theme */
+/**
+ * @typedef {import("./themes/index.js").Theme} Theme
+ * @typedef {import("./snapshot.js").View} View
+ */
 
 export const SERVER_NAME = "codex-statusline-themes";
 const SNAPSHOT_KEY = "com.openai/codex-statusline-state";
@@ -86,8 +90,7 @@ export function createHandler(options = {}) {
         const theme = themeFrom(params, "uri");
         const snapshot = /** @type {any} */ (params)._meta?.[SNAPSHOT_KEY];
         const view = normalizeSnapshot(snapshot, now());
-        const tree = theme.render({ view });
-        return { contents: [{ uri: themeUri(theme), mimeType: "application/json", text: JSON.stringify(tree) }] };
+        return { contents: [{ uri: themeUri(theme), mimeType: "application/json", text: renderSafely(theme, view) }] };
       }
       default:
         throw new RpcError(-32601, "Method not found");
@@ -107,6 +110,25 @@ export function createHandler(options = {}) {
       return { jsonrpc: "2.0", id, error: { code: -32603, message: "Internal error" } };
     }
   };
+}
+
+/**
+ * 渲染并校验；渲染抛异常或结果不合法时返回兜底 UI Tree，保证 Codex 不会停止轮询。
+ * @param {Theme} theme @param {View} view @returns {string} UI Tree 的 JSON
+ */
+function renderSafely(theme, view) {
+  try {
+    const result = validateUiTree(theme.render({ view }));
+    if (result.ok) return result.json;
+  } catch {
+    // 落到兜底 UI Tree
+  }
+  const fallback = validateUiTree({
+    type: "text",
+    props: { color: "status-model" },
+    children: [`${view.model ?? "Codex"} · ${theme.title}`],
+  });
+  return fallback.ok ? fallback.json : "null";
 }
 
 /** @param {unknown} value @returns {value is Record<string, any>} */

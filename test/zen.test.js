@@ -1,6 +1,7 @@
 // @ts-check
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { performance } from "node:perf_hooks";
 import { colorOf, fullSnapshot, leaves, plainText, reader } from "./helpers.js";
 
 test("Zen 显示模型、推理等级、项目名，以及用 · 分隔的 ctx/5h/wk 用量", () => {
@@ -121,6 +122,27 @@ test("限额：其他长度的窗口不显示为 5h 或周", () => {
     reader("zen")(withRateLimits([{ limit_id: "codex", limit_name: null, primary_limit: win(8, 60), secondary_limit: win(9, 10080) }])),
   );
   assert.match(text, /ctx 42% · wk 9%$/);
+});
+
+test("空闲时推进时钟后再次读取，Zen 返回完全相同的 UI Tree", () => {
+  let clock = 1_000_000;
+  const read = reader("zen", { now: () => clock });
+  const first = read(fullSnapshot());
+  clock += 60_000;
+  assert.deepEqual(read(fullSnapshot()), first);
+});
+
+test("连续大量读取时，单次耗时远低于 1 秒", () => {
+  let clock = 0;
+  const read = reader("zen", { now: () => (clock += 1000) });
+  const snapshot = fullSnapshot();
+  let worst = 0;
+  for (let i = 0; i < 2000; i++) {
+    const start = performance.now();
+    read(snapshot);
+    worst = Math.max(worst, performance.now() - start);
+  }
+  assert.ok(worst < 100, `最慢一次 ${worst.toFixed(2)} ms`);
 });
 
 test("Zen 在可选字段全部缺失时用 -- 占位上下文，省略项目和限额", () => {
