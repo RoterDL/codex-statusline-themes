@@ -12,18 +12,18 @@
 
 **Blocked by:** 06 (Capsule 与共享绘制工具)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `tools/list` 新增 `mission`，title 是 "Mission Control"，URI 是 `ui://codex-statusline-themes/mission`，入口唯一
-- [ ] 2 行排布：读取 Mission 实际返回的 UI Tree，经过渲染器后断言第 1 行包含状态标记、第 2 行包含 `CTX`。只断言 UI Tree 合法是不够的
-- [ ] 宽度 80 时，每行最重要的 Segment 仍然可见，并且仪表没有被从中间折断
-- [ ] 仪表在 warning 和 danger 时变色（在 UI Tree 上做样式断言）
-- [ ] 会话历史数值验收（通过 Mission 的显示来观察）：
+- [x] `tools/list` 新增 `mission`，title 是 "Mission Control"，URI 是 `ui://codex-statusline-themes/mission`，入口唯一
+- [x] 2 行排布：读取 Mission 实际返回的 UI Tree，经过渲染器后断言第 1 行包含状态标记、第 2 行包含 `CTX`。只断言 UI Tree 合法是不够的
+- [x] 宽度 80 时，每行最重要的 Segment 仍然可见，并且仪表没有被从中间折断
+- [x] 仪表在 warning 和 danger 时变色（在 UI Tree 上做样式断言）
+- [x] 会话历史数值验收（通过 Mission 的显示来观察）：
   - T+ 随假时钟增长。
   - 30 秒内输出 60 个 token 时显示 `60/min`。
   - 样本不足时显示占位符 `--`。
   - 两个 `thread.id` 交替读取时，T+ 和 Token Rate 互不影响。
   - 会话数超过上限后，被淘汰的会话再次出现时，T+ 从头开始。
-- [ ] 空闲语义：同一个非 Busy 的 Snapshot，推进假时钟后再读一次，状态标记不闪烁，T+ 增加
-- [ ] 折线绘制工具做成通用工具
-- [ ] 稳定性测试和 golden 测试都覆盖 Mission Control：全部预设场景，宽度 100 和 80
+- [x] 空闲语义：同一个非 Busy 的 Snapshot，推进假时钟后再读一次，状态标记不闪烁，T+ 增加
+- [x] 折线绘制工具做成通用工具
+- [x] 稳定性测试和 golden 测试都覆盖 Mission Control：全部预设场景，宽度 100 和 80
