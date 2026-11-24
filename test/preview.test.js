@@ -52,15 +52,15 @@ test("--theme 和 --scenario 只显示选中的那一块", () => {
   const { code, output } = runPreview(["--theme", "zen", "--scenario=idle", "--no-color"], { columns: 100 });
   assert.equal(code, 0);
   assert.deepEqual(headers(output), ["── Zen (zen) · Idle (idle) ──"]);
-  assert.deepEqual(bodyLines(output), ["● gpt-5.5 high · acme-app · ctx 42% · 5h 23% · wk 41%"]);
+  assert.deepEqual(bodyLines(output), ["● gpt-5.5 high · acme-app ⎇ master* · ctx 42% · 5h 23% · wk 41%"]);
 });
 
 test("--width 是终端宽度：Statusline 按 N − 2 列渲染", () => {
   const idle = (/** @type {string} */ width) =>
     bodyLines(runPreview(["--theme", "zen", "--scenario", "idle", "--width", width, "--no-color"]).output);
-  // 第 1 行 "● gpt-5.5 high · acme-app · ctx 42%" 正好 35 列
-  assert.deepEqual(idle("37"), ["● gpt-5.5 high · acme-app · ctx 42%", "· 5h 23% · wk 41%"]);
-  assert.deepEqual(idle("36"), ["● gpt-5.5 high · acme-app", "· ctx 42% · 5h 23% · wk 41%"]);
+  // 第 1 行 "● gpt-5.5 high · acme-app ⎇ master* · ctx 42%" 正好 45 列
+  assert.deepEqual(idle("47"), ["● gpt-5.5 high · acme-app ⎇ master* · ctx 42%", "· 5h 23% · wk 41%"]);
+  assert.deepEqual(idle("46"), ["● gpt-5.5 high · acme-app ⎇ master*", "· ctx 42% · 5h 23% · wk 41%"]);
 });
 
 test("不指定 --width 时使用当前终端宽度", () => {

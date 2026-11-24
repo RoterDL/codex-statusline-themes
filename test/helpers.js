@@ -42,7 +42,7 @@ export function fullSnapshot() {
 /**
  * 用一个处理函数连续读取同一个 Theme。
  * @param {string} themeId
- * @param {{ now?: () => number, themes?: readonly import("../src/themes/index.js").Theme[] }} [options]
+ * @param {{ now?: () => number, themes?: readonly import("../src/themes/index.js").Theme[], git?: import("../src/git.js").GitProbe }} [options]
  */
 export function reader(themeId, options = {}) {
   const handle = createHandler({ now: () => 1_000_000, ...options });

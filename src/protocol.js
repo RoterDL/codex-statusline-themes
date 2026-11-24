@@ -2,12 +2,14 @@
 // JSON-RPC 消息处理函数：输入一条请求对象，输出一条响应对象；通知返回 null。
 import { readFileSync } from "node:fs";
 import { THEMES } from "./themes/index.js";
-import { normalizeSnapshot } from "./snapshot.js";
+import { normalizeGit, normalizeSnapshot, snapshotCwd } from "./snapshot.js";
+import { createGitProbe } from "./git.js";
 import { validateUiTree } from "./validate.js";
 
 /**
  * @typedef {import("./themes/index.js").Theme} Theme
- * @typedef {import("./snapshot.js").View} View
+ * @typedef {import("./themes/index.js").RenderInput} RenderInput
+ * @typedef {import("./git.js").GitProbe} GitProbe
  */
 
 export const SERVER_NAME = "codex-statusline-themes";
@@ -33,13 +35,26 @@ export function themeUri(theme) {
 }
 
 /**
- * @param {{ now?: () => number, themes?: readonly Theme[] }} [options]
- *   now：毫秒时钟，默认系统时钟；themes：Theme 列表，默认注册表
+ * @param {{ now?: () => number, themes?: readonly Theme[], git?: GitProbe }} [options]
+ *   now：毫秒时钟，默认系统时钟；themes：Theme 列表，默认注册表；
+ *   git：git 探测，默认用真实 git 并按 cwd 缓存（过期用 now 判断）
  * @returns {(request: unknown) => Response | null}
  */
 export function createHandler(options = {}) {
   const now = options.now ?? Date.now;
   const themes = options.themes ?? THEMES;
+  const probeGit = options.git ?? createGitProbe({ now });
+
+  /** @param {unknown} snapshot 探测出错时视为"无" */
+  function gitFor(snapshot) {
+    const cwd = snapshotCwd(snapshot);
+    if (cwd === null) return null;
+    try {
+      return probeGit(cwd);
+    } catch {
+      return null;
+    }
+  }
 
   /** @param {unknown} params @param {string} key @returns {Theme} */
   function themeFrom(params, key) {
@@ -89,8 +104,9 @@ export function createHandler(options = {}) {
       case "resources/read": {
         const theme = themeFrom(params, "uri");
         const snapshot = /** @type {any} */ (params)._meta?.[SNAPSHOT_KEY];
-        const view = normalizeSnapshot(snapshot, now());
-        return { contents: [{ uri: themeUri(theme), mimeType: "application/json", text: renderSafely(theme, view) }] };
+        const git = gitFor(snapshot);
+        const input = { view: normalizeSnapshot(snapshot, now(), git), git: normalizeGit(git) };
+        return { contents: [{ uri: themeUri(theme), mimeType: "application/json", text: renderSafely(theme, input) }] };
       }
       default:
         throw new RpcError(-32601, "Method not found");
@@ -114,11 +130,12 @@ export function createHandler(options = {}) {
 
 /**
  * 渲染并校验；渲染抛异常或结果不合法时返回兜底 UI Tree，保证 Codex 不会停止轮询。
- * @param {Theme} theme @param {View} view @returns {string} UI Tree 的 JSON
+ * @param {Theme} theme @param {RenderInput} input @returns {string} UI Tree 的 JSON
  */
-function renderSafely(theme, view) {
+function renderSafely(theme, input) {
+  const { view } = input;
   try {
-    const result = validateUiTree(theme.render({ view }));
+    const result = validateUiTree(theme.render(input));
     if (result.ok) return result.json;
   } catch {
     // 落到兜底 UI Tree

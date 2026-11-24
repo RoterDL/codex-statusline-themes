@@ -1,19 +1,23 @@
 // @ts-check
 // 预设场景：每个场景是一段"带时间戳的 Snapshot 序列"。preview 用假时钟按顺序回放，显示最后一帧。
 // 多帧让依赖会话历史的 Segment（T+、Token Rate、折线）在画廊里也有数据。
-// 扩展方式：给 Scenario 增加可选字段（例如 04 的固定 git 结果），回放时把它注入消息处理函数；
+// 扩展方式：给 Scenario 增加可选字段（例如固定的 git 结果），回放时把它注入消息处理函数；
 // 新增场景只需在 SCENARIOS 里追加一项，再重新生成 golden 文件。
 
 /**
+ * @typedef {import("../git.js").GitInfo} GitInfo
  * @typedef {{ at: number, snapshot: unknown }} Frame at：距场景开始的秒数，单调递增
- * @typedef {{ id: string, title: string, frames: readonly Frame[] }} Scenario
- *   id 用在 `preview --scenario` 和 golden 文件名里，改名会让 golden 文件失效
+ * @typedef {{ id: string, title: string, frames: readonly Frame[], git?: GitInfo }} Scenario
+ *   id 用在 `preview --scenario` 和 golden 文件名里，改名会让 golden 文件失效；
+ *   git：固定的 git 结果，缺省表示不在仓库里。画廊不调用真实 git，结果才稳定
  */
 
 /** 场景开始时假时钟的读数（毫秒）。固定值让画廊和 golden 文件稳定 */
 export const SCENARIO_EPOCH_MS = Date.UTC(2026, 0, 1, 9, 0, 0);
 const EPOCH_SEC = SCENARIO_EPOCH_MS / 1000;
 const CONTEXT_WINDOW = 272_000;
+/** 和 Snapshot 里的 cwd 对应的仓库，有未提交改动 @type {GitInfo} */
+const ACME_GIT = { root: "/work/acme-app", branch: "master", dirty: true };
 
 /**
  * 一个字段齐全的 Snapshot。
@@ -89,11 +93,13 @@ const MINIMAL_SNAPSHOT = {
 export const SCENARIOS = [
   {
     id: "starting",
+    git: ACME_GIT,
     title: "Starting",
     frames: [{ at: 0, snapshot: snapshot({ thread: "preview-starting", state: "starting", contextPercent: 0, fiveHour: 4, weekly: 18 }) }],
   },
   {
     id: "idle",
+    git: ACME_GIT,
     title: "Idle",
     frames: [0, 60, 120].map((at) => ({
       at,
@@ -102,6 +108,7 @@ export const SCENARIOS = [
   },
   {
     id: "thinking",
+    git: ACME_GIT,
     title: "Thinking",
     frames: [0, 10, 20, 30, 40, 50, 60].map((at, i) => ({
       at,
@@ -117,6 +124,7 @@ export const SCENARIOS = [
   },
   {
     id: "context-danger",
+    git: ACME_GIT,
     title: "Working, context nearly full",
     frames: [0, 30, 60].map((at, i) => ({
       at,
@@ -132,6 +140,7 @@ export const SCENARIOS = [
   },
   {
     id: "limit-exceeded",
+    git: ACME_GIT,
     title: "Rate limits exceeded",
     frames: [0, 30].map((at) => ({
       at,

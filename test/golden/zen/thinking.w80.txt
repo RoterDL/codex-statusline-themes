@@ -1,1 +1,1 @@
-● gpt-5.5 high · acme-app · ctx 55% · 5h 37% · wk 52%
+● gpt-5.5 high · acme-app ⎇ master* · ctx 55% · 5h 37% · wk 52%

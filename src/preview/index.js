@@ -22,7 +22,7 @@ const FOOTER_INSET = 2;
  */
 export function replayScenario(theme, scenario) {
   let clock = SCENARIO_EPOCH_MS;
-  const handle = createHandler({ now: () => clock, themes: [theme] });
+  const handle = createHandler({ now: () => clock, themes: [theme], git: () => scenario.git ?? null });
   /** @type {UiTree} */
   let tree = null;
   scenario.frames.forEach(({ at, snapshot }, i) => {

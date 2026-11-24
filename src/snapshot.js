@@ -4,7 +4,11 @@
 import { homedir } from "node:os";
 import { alertLevel } from "./alert.js";
 
-/** @typedef {import("./alert.js").AlertLevel} AlertLevel */
+/**
+ * @typedef {import("./alert.js").AlertLevel} AlertLevel
+ * @typedef {import("./git.js").GitInfo} GitInfo
+ * @typedef {{ branch: string, dirty: boolean }} GitView 清洗过的 git 结果
+ */
 
 /**
  * @typedef {{ usedPercent: number, level: AlertLevel, resetsInSec: number | null }} LimitView
@@ -22,7 +26,7 @@ import { alertLevel } from "./alert.js";
  *   tokens: { input: number, output: number } | null,
  *   approval: string | null,
  *   permissions: string | null,
- * }} View 缺失的数据用 null 表示"无"
+ * }} View 缺失的数据用 null 表示"无"；project 在 git 仓库里取仓库根目录名，否则取 cwd 的目录名
  */
 
 const MAX_TEXT_CHARS = 120;
@@ -51,18 +55,45 @@ const EMPTY_VIEW = {
 /**
  * @param {unknown} raw
  * @param {number} nowMs
+ * @param {GitInfo | null} [git] cwd 所在仓库的 git 结果；有值时项目名取仓库根目录名
  * @returns {View}
  */
-export function normalizeSnapshot(raw, nowMs) {
+export function normalizeSnapshot(raw, nowMs, git = null) {
   try {
-    return normalize(raw, nowMs);
+    return normalize(raw, nowMs, git);
   } catch {
     return EMPTY_VIEW;
   }
 }
 
-/** @param {unknown} raw @param {number} nowMs @returns {View} */
-function normalize(raw, nowMs) {
+/**
+ * 原样取出 Snapshot 里的 cwd，供 git 探测使用；不是非空字符串时返回 null。自身绝不抛异常。
+ * @param {unknown} raw @returns {string | null}
+ */
+export function snapshotCwd(raw) {
+  try {
+    const cwd = field(field(field(raw, "thread"), "workspace"), "cwd");
+    return typeof cwd === "string" && cwd !== "" ? cwd : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 清洗 git 结果里的外部文本；分支名清洗后为空时视为"无"。自身绝不抛异常。
+ * @param {GitInfo | null} git @returns {GitView | null}
+ */
+export function normalizeGit(git) {
+  try {
+    const branch = cleanText(git?.branch);
+    return branch === null ? null : { branch, dirty: git?.dirty === true };
+  } catch {
+    return null;
+  }
+}
+
+/** @param {unknown} raw @param {number} nowMs @param {GitInfo | null} git @returns {View} */
+function normalize(raw, nowMs, git) {
   const thread = field(raw, "thread");
   const model = field(thread, "model");
   const usage = field(thread, "usage");
@@ -79,7 +110,7 @@ function normalize(raw, nowMs) {
     reasoning: cleanText(field(model, "reasoning_level")),
     threadId: cleanText(field(thread, "id")),
     cwd: rawCwd === null ? null : truncate(abbreviateHome(rawCwd)),
-    project: rawCwd === null ? null : truncate(baseName(rawCwd)),
+    project: projectName(rawCwd, git),
     state,
     busy: state === "thinking" || state === "working",
     context: {
@@ -93,6 +124,13 @@ function normalize(raw, nowMs) {
     approval: cleanText(field(field(thread, "approval"), "policy")),
     permissions: cleanText(field(field(thread, "permissions"), "display_name")),
   };
+}
+
+/** @param {string | null} cwd 已清洗的 cwd @param {GitInfo | null} git */
+function projectName(cwd, git) {
+  const root = cleanText(git?.root, Infinity);
+  if (root !== null) return truncate(baseName(root));
+  return cwd === null ? null : truncate(baseName(cwd));
 }
 
 /** @param {unknown} context @returns {number | null} */

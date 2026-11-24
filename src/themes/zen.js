@@ -9,6 +9,8 @@
  */
 
 const NBSP = " ";
+// U+2060 WORD JOINER：NBSP 挡不住 Codex 在 `-` 和 `/` 之后断行，分支名里常见这两个字符
+const NO_BREAK_AFTER = /[-/]/g;
 
 /** @type {Record<AlertLevel, Color | null>} null 表示沿用正常颜色 */
 const ALERT_COLORS = { normal: null, warning: "yellow", danger: "red" };
@@ -19,7 +21,7 @@ export const zen = {
   title: "Zen",
   description: "Minimal one-line statusline that uses only Codex semantic colors and ANSI base colors.",
   lines: 1,
-  render({ view }) {
+  render({ view, git }) {
     /** @type {Element[][]} 每个 Segment 是一组行内节点 */
     const segments = [];
 
@@ -28,7 +30,13 @@ export const zen = {
     if (view.reasoning !== null) head.push(NBSP, paint("status-metadata", view.reasoning));
     segments.push(head);
 
-    if (view.project !== null) segments.push([paint("status-path", view.project)]);
+    /** @type {Element[]} */
+    const place = view.project === null ? [] : [paint("status-path", view.project)];
+    if (git !== null) {
+      if (place.length > 0) place.push(NBSP);
+      place.push(paint("status-branch", `⎇${NBSP}${unbreakable(git.branch)}${git.dirty ? "*" : ""}`));
+    }
+    if (place.length > 0) segments.push(place);
 
     const ctx = view.context;
     segments.push(usage("ctx", ctx.usedPercent, ctx.level, "status-usage"));
@@ -53,6 +61,11 @@ export const zen = {
 function usage(label, percent, level, normalColor) {
   const value = percent === null ? "--" : `${percent}%`;
   return [paint("status-metadata", label), NBSP, paint(ALERT_COLORS[level] ?? normalColor, value)];
+}
+
+/** @param {string} text 在 `-` 和 `/` 之后插入 U+2060，让 Segment 不从中间断开 */
+function unbreakable(text) {
+  return text.replace(NO_BREAK_AFTER, "$&\u2060");
 }
 
 /** @param {Color} color @param {string} text @returns {Element} */
