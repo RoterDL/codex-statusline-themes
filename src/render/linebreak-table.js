@@ -2,7 +2,8 @@
 // UAX #14 断行表：由 Rust crate unicode-linebreak 0.1.5（Unicode 15.0.0，SA 按 AL 处理）的
 // src/shared.rs 和 src/tables.rs 生成，即 Codex 0.172.0 Cargo.lock 中的版本。
 // unicode-linebreak 的许可证：Apache-2.0（Axel Forsman）；表中数据来自 Unicode 字符数据库（Unicode License v3）。
-// 数据行原样保留，不要手改；Codex 升级 unicode-linebreak 后重新生成。
+// 数据行由 scripts/gen-tables.py 生成，原样保留，不要手改；Codex 升级 unicode-linebreak 后重新生成：
+// python3 scripts/gen-tables.py <unicode-width>/src/tables.rs <unicode-linebreak>/src/tables.rs src/render（输入说明见脚本开头）
 export const UNICODE_VERSION = '15.0.0';
 /** Break class abbreviations, index = class id (BreakClass repr(u8)). */
 export const CLASSES = ["BK", "CR", "LF", "CM", "NL", "SG", "WJ", "ZW", "GL", "SP", "ZWJ", "B2", "BA", "BB", "HY", "CB", "CL", "CP", "EX", "IN", "NS", "OP", "QU", "IS", "NU", "PO", "PR", "SY", "AI", "AL", "CJ", "EB", "EM", "H2", "H3", "HL", "ID", "JL", "JV", "JT", "RI", "SA", "XX"];
