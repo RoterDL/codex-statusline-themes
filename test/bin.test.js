@@ -1,8 +1,8 @@
 // @ts-check
-// 安装后的 bin：npm pack 出本地 tarball，装到临时目录，按 bin 名称启动 stdio server。
-import { test } from "node:test";
+// 安装后的 bin：npm pack 出本地 tarball，装到临时目录，按 bin 名称启动 stdio server 和 preview。
+import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -48,35 +48,50 @@ function converse(path, lines) {
   });
 }
 
-test("按 bin 名称启动安装后的包：按换行分帧收发 initialize、tools/list、resources/read", { timeout: 120_000 }, async () => {
-  const { dir, path } = installPackedBin();
-  try {
-    const { code, replies } = await converse(path, [
-      JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }),
-      JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
-      "{not json",
-      "[]",
-      JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
-      JSON.stringify({
-        jsonrpc: "2.0",
-        id: "r",
-        method: "resources/read",
-        params: { uri: ZEN_URI, _meta: { "com.openai/codex-statusline-state": fullSnapshot() } },
-      }),
-    ]);
-    assert.equal(code, 0);
-    assert.equal(replies.length, 5, "通知不产生响应，其余每条请求一行响应");
-    const [init, parseError, invalid, tools, read] = replies;
-    assert.equal(init.id, 1);
-    assert.equal(init.result.serverInfo.name, "codex-statusline-themes");
-    assert.deepEqual(parseError, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
-    assert.equal(invalid.error.code, -32600);
-    assert.equal(tools.id, 2);
-    assert.deepEqual(tools.result.tools.map((/** @type {any} */ t) => t.name), ["zen"]);
-    assert.equal(read.id, "r");
-    assert.equal(read.result.contents[0].uri, ZEN_URI);
-    assert.ok(validateUiTree(JSON.parse(read.result.contents[0].text)).ok);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+/** @type {{ dir: string, path: string }} */
+let installed;
+before(() => (installed = installPackedBin()), { timeout: 120_000 });
+after(() => rmSync(installed.dir, { recursive: true, force: true }));
+
+test("按 bin 名称启动安装后的包：按换行分帧收发 initialize、tools/list、resources/read", async () => {
+  const { code, replies } = await converse(installed.path, [
+    JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }),
+    JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+    "{not json",
+    "[]",
+    JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
+    JSON.stringify({
+      jsonrpc: "2.0",
+      id: "r",
+      method: "resources/read",
+      params: { uri: ZEN_URI, _meta: { "com.openai/codex-statusline-state": fullSnapshot() } },
+    }),
+  ]);
+  assert.equal(code, 0);
+  assert.equal(replies.length, 5, "通知不产生响应，其余每条请求一行响应");
+  const [init, parseError, invalid, tools, read] = replies;
+  assert.equal(init.id, 1);
+  assert.equal(init.result.serverInfo.name, "codex-statusline-themes");
+  assert.deepEqual(parseError, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
+  assert.equal(invalid.error.code, -32600);
+  assert.equal(tools.id, 2);
+  assert.deepEqual(tools.result.tools.map((/** @type {any} */ t) => t.name), ["zen"]);
+  assert.equal(read.id, "r");
+  assert.equal(read.result.contents[0].uri, ZEN_URI);
+  assert.ok(validateUiTree(JSON.parse(read.result.contents[0].text)).ok);
+});
+
+test("按 bin 名称运行安装后的 preview，输出画廊", () => {
+  const output = execFileSync("codex-statusline-themes", ["preview", "--no-color", "--width", "100"], {
+    encoding: "utf8",
+    env: { ...process.env, PATH: installed.path },
+  });
+  assert.match(output, /^── Zen \(zen\) · Idle \(idle\) ──\n {2}●\sgpt-5\.5/m);
+  assert.ok(!output.includes("\x1b["));
+});
+
+test("未知子命令退出码为 2，并提示 preview 用法", () => {
+  const run = spawnSync("codex-statusline-themes", ["bogus"], { encoding: "utf8", env: { ...process.env, PATH: installed.path } });
+  assert.equal(run.status, 2);
+  assert.match(run.stderr, /preview/);
 });
