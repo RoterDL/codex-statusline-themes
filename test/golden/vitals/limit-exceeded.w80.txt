@@ -1,0 +1,2 @@
+♥ HR 0  ⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄  SpO₂ 63%  BP 112/101  gpt-5.5·high
+BED acme-app ⎇ master*  T+00:00:30  ▲ ALARM 5h 112% wk 101%

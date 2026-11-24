@@ -45,6 +45,15 @@ export function joinWords(words) {
   return out;
 }
 
+/**
+ * 把一行里的 Segment 用两个 NBSP 连起来。配合 unbreakable() / joinWords()，整行是一个不可断开的 chunk，
+ * 终端太窄时在行尾截断为 `…`，不会折到下一行。多行 Theme 用 "\n" 把这样的行连起来。
+ * @param {Element[][]} segments @returns {Element[]}
+ */
+export function joinSegments(segments) {
+  return segments.flatMap((parts, i) => (i === 0 ? parts : [NBSP + NBSP, ...parts]));
+}
+
 /** @param {Color} color @param {string} text @returns {Element} 单色文本节点 */
 export function paint(color, text) {
   return { type: "text", props: { color }, children: [text] };

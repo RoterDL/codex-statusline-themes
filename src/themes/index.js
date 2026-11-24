@@ -5,6 +5,7 @@ import { aurora } from "./aurora.js";
 import { capsuleTheme } from "./capsule.js";
 import { mission } from "./mission.js";
 import { quest } from "./quest.js";
+import { vitals } from "./vitals.js";
 import { zen } from "./zen.js";
 
 /**
@@ -24,4 +25,4 @@ import { zen } from "./zen.js";
  */
 
 /** @type {readonly Theme[]} */
-export const THEMES = [capsuleTheme, zen, aurora, mission, quest];
+export const THEMES = [capsuleTheme, zen, aurora, mission, vitals, quest];

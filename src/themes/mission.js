@@ -7,7 +7,7 @@ import { levelColor } from "../draw/palette.js";
 import { formatElapsed } from "../draw/clock.js";
 import { formatCountdown } from "../draw/countdown.js";
 import { sparkline } from "../draw/sparkline.js";
-import { NBSP, joinWords, paint, unbreakable } from "../draw/segment.js";
+import { NBSP, joinSegments, joinWords, paint, unbreakable } from "../draw/segment.js";
 
 /**
  * @typedef {import("../../types/statusline.js").Element} Element
@@ -23,8 +23,6 @@ const GAUGE_COLORS = { normal: PHOSPHOR, warning: "#FF8C00", danger: "#FF3344" }
 const GAUGE_CELLS = 5;
 /** BURN 折线的格数 */
 const SPARK_CELLS = 6;
-/** Segment 之间的间距 */
-const GAP = NBSP + NBSP;
 
 /** @type {import("./index.js").Theme} */
 export const mission = {
@@ -58,17 +56,9 @@ export const mission = {
         paint(PHOSPHOR, unbreakable(formatRate(history.tokenRate))),
       ]),
     ];
-    return { type: "text", children: [...join(line1), "\n", ...join(line2)] };
+    return { type: "text", children: [...joinSegments(line1), "\n", ...joinSegments(line2)] };
   },
 };
-
-/**
- * 一行里的 Segment 用 GAP 连接。
- * @param {Element[][]} segments @returns {Element[]}
- */
-function join(segments) {
-  return segments.flatMap((parts, i) => (i === 0 ? parts : [GAP, ...parts]));
-}
 
 /**
  * 路径缩写：最后一级目录保留全名，之前的每一级只留首字符，例如 `~/w/p/codex-statusline`。
