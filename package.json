@@ -2,6 +2,16 @@
   "name": "codex-statusline-themes",
   "version": "0.1.0",
   "description": "Switchable statusline themes for Codex CLI, served by a zero-dependency stdio MCP server.",
+  "keywords": [
+    "codex",
+    "codex-cli",
+    "statusline",
+    "status-line",
+    "mcp",
+    "mcp-server",
+    "theme",
+    "terminal"
+  ],
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -9,7 +19,9 @@
   },
   "files": [
     "bin",
-    "src"
+    "src",
+    "README.md",
+    "README.zh-CN.md"
   ],
   "engines": {
     "node": ">=18"

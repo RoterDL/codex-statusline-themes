@@ -25,7 +25,8 @@ function installPackedBin() {
     ...npmOpts,
     cwd: app,
   });
-  return { dir, path: join(app, "node_modules", ".bin") + delimiter + process.env.PATH };
+  const files = packed.files.map((/** @type {{ path: string }} */ f) => f.path);
+  return { dir, files, path: join(app, "node_modules", ".bin") + delimiter + process.env.PATH };
 }
 
 /**
@@ -48,10 +49,17 @@ function converse(path, lines) {
   });
 }
 
-/** @type {{ dir: string, path: string }} */
+/** @type {{ dir: string, files: string[], path: string }} */
 let installed;
 before(() => (installed = installPackedBin()), { timeout: 120_000 });
 after(() => rmSync(installed.dir, { recursive: true, force: true }));
+
+test("tarball 只包含运行需要的文件、两份 README 和 LICENSE，不包含 test/、.scratch/ 等开发文件", () => {
+  const topLevel = [...new Set(installed.files.map((p) => p.split("/")[0]))].sort();
+  assert.deepEqual(topLevel, ["LICENSE", "README.md", "README.zh-CN.md", "bin", "package.json", "src"]);
+  assert.ok(installed.files.includes("bin/codex-statusline-themes.js"));
+  assert.ok(installed.files.every((p) => !p.endsWith(".test.js")), "测试文件不应被打包");
+});
 
 test("按 bin 名称启动安装后的包：按换行分帧收发 initialize、tools/list、resources/read", async () => {
   const { code, replies } = await converse(installed.path, [
