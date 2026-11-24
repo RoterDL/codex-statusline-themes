@@ -14,10 +14,10 @@
 
 **Blocked by:** 02 (渲染器移植)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `preview` 默认显示全部 Theme 在全部预设场景下的画廊，每块标出 Theme 名和场景名
-- [ ] 支持选择 Theme、选择场景、指定宽度、关闭颜色
-- [ ] 预设场景用"带时间戳的 Snapshot 序列"表示，回放时使用假时钟，显示最后一帧
-- [ ] Zen 的 golden 测试覆盖全部预设场景、宽度 100 和 80；有环境变量开关可以重新生成 golden 文件
-- [ ] 安装本地 tarball 后，按 bin **名称**运行 `preview`，能正常输出画廊
+- [x] `preview` 默认显示全部 Theme 在全部预设场景下的画廊，每块标出 Theme 名和场景名
+- [x] 支持选择 Theme、选择场景、指定宽度、关闭颜色
+- [x] 预设场景用"带时间戳的 Snapshot 序列"表示，回放时使用假时钟，显示最后一帧
+- [x] Zen 的 golden 测试覆盖全部预设场景、宽度 100 和 80；有环境变量开关可以重新生成 golden 文件
+- [x] 安装本地 tarball 后，按 bin **名称**运行 `preview`，能正常输出画廊
