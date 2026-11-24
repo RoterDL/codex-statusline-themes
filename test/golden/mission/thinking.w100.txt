@@ -1,0 +1,2 @@
+T+00:01:00  ○ THINKING  gpt-5.5/high  /w/acme-app ⎇ master*
+CTX ▕███░░▏ 55%  5H ▕██░░░▏ 37% ⟳2h14m  WK ▕███░░▏ 52%  BURN ▂▃▄▆▇█ 1.3k/min

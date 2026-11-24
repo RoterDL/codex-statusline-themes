@@ -1,0 +1,2 @@
+T+00:00:00  ◉ STARTING  gpt-5.5/high  /w/acme-app ⎇ master*
+CTX ▕░░░░░▏ 0%  5H ▕░░░░░▏ 4% ⟳2h15m  WK ▕█░░░░▏ 18%  BURN ▁▁▁▁▁▁ --

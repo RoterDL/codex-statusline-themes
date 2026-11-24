@@ -50,6 +50,7 @@ const TOOLS = [
   ["capsule", "Capsule"],
   ["zen", "Zen"],
   ["aurora", "Aurora"],
+  ["mission", "Mission Control"],
   ["quest", "Quest"],
 ];
 
