@@ -1,0 +1,20 @@
+// @ts-check
+// Theme 注册表。新增 Theme：在 themes/ 下实现一个导出 Theme 对象的模块，再加进 THEMES。
+// id 同时是 MCP tool 名和资源 URI 的末段，发布后不能改名或删除（ADR-0001）。
+import { zen } from "./zen.js";
+
+/**
+ * @typedef {import("../../types/statusline.js").UiTree} UiTree
+ * @typedef {import("../snapshot.js").View} View
+ * @typedef {{ view: View }} RenderInput 渲染函数的输入；后续会加入会话历史派生值和 git 结果
+ * @typedef {{
+ *   id: string,
+ *   title: string,
+ *   description: string,
+ *   lines: number,
+ *   render: (input: RenderInput) => UiTree,
+ * }} Theme
+ */
+
+/** @type {readonly Theme[]} */
+export const THEMES = [zen];

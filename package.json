@@ -1,0 +1,24 @@
+{
+  "name": "codex-statusline-themes",
+  "version": "0.1.0",
+  "description": "Switchable statusline themes for Codex CLI, served by a zero-dependency stdio MCP server.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "codex-statusline-themes": "bin/codex-statusline-themes.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
