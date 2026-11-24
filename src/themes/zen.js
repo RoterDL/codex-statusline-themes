@@ -1,6 +1,8 @@
 // @ts-check
 // Zen：只用 status-* 语义色和 ANSI 基础色的极简 Theme。
 // 每个 Segment 是 wrap row 的一个子节点，Segment 内部用不换行空格连接，窄终端里整段换行。
+import { levelColor } from "../draw/palette.js";
+import { NBSP, paint, unbreakable } from "../draw/segment.js";
 
 /**
  * @typedef {import("../../types/statusline.js").Element} Element
@@ -8,12 +10,8 @@
  * @typedef {import("../alert.js").AlertLevel} AlertLevel
  */
 
-const NBSP = " ";
-// U+2060 WORD JOINER：NBSP 挡不住 Codex 在 `-` 和 `/` 之后断行，分支名里常见这两个字符
-const NO_BREAK_AFTER = /[-/]/g;
-
-/** @type {Record<AlertLevel, Color | null>} null 表示沿用正常颜色 */
-const ALERT_COLORS = { normal: null, warning: "yellow", danger: "red" };
+/** 告警时的颜色；normal 沿用各 Segment 自己的语义色 */
+const ALERT_COLORS = /** @type {const} */ ({ warning: "yellow", danger: "red" });
 
 /** @type {import("./index.js").Theme} */
 export const zen = {
@@ -35,7 +33,7 @@ export const zen = {
     const place = view.project === null ? [] : [paint("status-path", view.project)];
     if (git !== null) {
       if (place.length > 0) place.push(NBSP);
-      place.push(paint("status-branch", `⎇${NBSP}${unbreakable(git.branch)}${git.dirty ? "*" : ""}`));
+      place.push(paint("status-branch", unbreakable(`⎇ ${git.branch}${git.dirty ? "*" : ""}`)));
     }
     if (place.length > 0) segments.push(place);
 
@@ -61,15 +59,5 @@ export const zen = {
  */
 function usage(label, percent, level, normalColor) {
   const value = percent === null ? "--" : `${percent}%`;
-  return [paint("status-metadata", label), NBSP, paint(ALERT_COLORS[level] ?? normalColor, value)];
-}
-
-/** @param {string} text 在 `-` 和 `/` 之后插入 U+2060，让 Segment 不从中间断开 */
-function unbreakable(text) {
-  return text.replace(NO_BREAK_AFTER, "$&\u2060");
-}
-
-/** @param {Color} color @param {string} text @returns {Element} */
-function paint(color, text) {
-  return { type: "text", props: { color }, children: [text] };
+  return [paint("status-metadata", label), NBSP, paint(levelColor(level, { normal: normalColor, ...ALERT_COLORS }), value)];
 }

@@ -82,14 +82,14 @@ export function leaves(tree) {
 }
 
 /**
- * 粗略的纯文本：叶子直接拼接，row 的子节点之间按 gap 插入空格，不换行空格换成普通空格。
+ * 粗略的纯文本：叶子直接拼接，row 的子节点之间按 gap 插入空格，不换行空格换成普通空格，去掉不可见的 U+2060。
  * 只用于断言内容；真正的排布由后续的渲染器负责。
  * @param {UiTree} tree
  * @returns {string}
  */
 export function plainText(tree) {
   if (tree === null) return "";
-  if (typeof tree === "string") return tree.replaceAll(" ", " ");
+  if (typeof tree === "string") return tree.replaceAll("\u00a0", " ").replaceAll("\u2060", "");
   const parts = tree.children.map(plainText);
   return parts.join(tree.type === "row" ? " ".repeat(tree.props.gap) : "");
 }
@@ -99,7 +99,7 @@ export function plainText(tree) {
  * @param {UiTree} tree @param {string} text
  */
 export function colorOf(tree, text) {
-  const leaf = leaves(tree).find((l) => l.text.replaceAll(" ", " ").includes(text));
+  const leaf = leaves(tree).find((l) => l.text.replaceAll("\u00a0", " ").replaceAll("\u2060", "").includes(text));
   if (!leaf) throw new Error(`no leaf contains ${JSON.stringify(text)}`);
   return leaf.color;
 }

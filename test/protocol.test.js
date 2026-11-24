@@ -45,22 +45,32 @@ test("结构不合法的请求返回 -32600，id 为 null", () => {
   }
 });
 
-test("tools/list 返回 zen，入口唯一，title 是 Zen", () => {
+/** 已注册的 Theme：[tool 名, 选择器标签] */
+const TOOLS = [
+  ["capsule", "Capsule"],
+  ["zen", "Zen"],
+];
+
+test("tools/list 返回全部 Theme，每个入口唯一，带 title", () => {
   const tools = /** @type {any} */ (call("tools/list"))?.result.tools;
-  assert.equal(tools.length, 1);
-  const [zen] = tools;
-  assert.equal(zen.name, "zen");
-  assert.equal(zen.title, "Zen");
-  assert.equal(typeof zen.description, "string");
-  assert.deepEqual(zen.inputSchema, { type: "object", properties: {} });
-  assert.deepEqual(zen._meta["openai/ui"].entrypoints, [{ type: "statusline", resourceUri: ZEN_URI }]);
+  assert.deepEqual(
+    tools.map((/** @type {any} */ t) => [t.name, t.title]),
+    TOOLS,
+  );
+  for (const tool of tools) {
+    assert.equal(typeof tool.description, "string");
+    assert.deepEqual(tool.inputSchema, { type: "object", properties: {} });
+    assert.deepEqual(tool._meta["openai/ui"].entrypoints, [
+      { type: "statusline", resourceUri: `ui://codex-statusline-themes/${tool.name}` },
+    ]);
+  }
 });
 
-test("resources/list 返回 zen 资源，mimeType 是 application/json", () => {
+test("resources/list 返回每个 Theme 的资源，mimeType 是 application/json", () => {
   const resources = /** @type {any} */ (call("resources/list"))?.result.resources;
   assert.deepEqual(
     resources.map((/** @type {any} */ r) => [r.uri, r.mimeType]),
-    [[ZEN_URI, "application/json"]],
+    TOOLS.map(([id]) => [`ui://codex-statusline-themes/${id}`, "application/json"]),
   );
 });
 
