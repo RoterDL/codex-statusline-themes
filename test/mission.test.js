@@ -65,11 +65,13 @@ test("第 2 行是 CTX、5H（加重置倒计时 ⟳）、WK 三个仪表和 BUR
 function missionReader(start = 1_000_000) {
   const clock = { now: start };
   const read = reader("mission", { now: () => clock.now, git: () => null });
-  /** @param {{ thread?: string, output?: number }} [o] */
+  /** @param {{ thread?: string, output?: number | null, state?: string }} [o] output 为 null 时去掉 token 统计 */
   const sample = (o = {}) => {
-    const s = fullSnapshot();
+    const s = /** @type {any} */ (fullSnapshot());
     if (o.thread !== undefined) s.thread.id = o.thread;
-    if (o.output !== undefined) s.thread.usage.total.output_tokens = o.output;
+    if (o.state !== undefined) s.thread.agent.state = o.state;
+    if (o.output === null) delete s.thread.usage.total;
+    else if (o.output !== undefined) s.thread.usage.total.output_tokens = o.output;
     const [line1 = "", line2 = ""] = lines(read(s));
     return { tplus: line1.split(" ")[0], burn: line2.slice(line2.indexOf("BURN")) };
   };
@@ -81,6 +83,59 @@ test("会话历史：30 秒内输出 60 个 token 时显示 60/min；样本只�
   assert.match(sample({ output: 500 }).burn, / --$/);
   clock.now += 30_000;
   assert.match(sample({ output: 560 }).burn, / 60\/min$/);
+});
+
+test("会话历史：没有 token 统计的读取不算 Token Rate 的样本", () => {
+  const { clock, sample } = missionReader();
+  sample({ output: 500 });
+  clock.now += 5_000;
+  assert.match(sample({ output: null }).burn, / --$/);
+});
+
+test("Token Rate：只计最近 60 秒内的增量，更早的增长不计入，也不按窗口外推", () => {
+  const { clock, sample } = missionReader();
+  /** @type {Array<[number, number]>} 距开始的秒数、累计输出 token */
+  const reads = [[0, 500], [30, 560], [60, 700], [90, 800]];
+  let burn = "";
+  for (const [at, output] of reads) {
+    clock.now = 1_000_000 + at * 1000;
+    burn = sample({ output }).burn;
+  }
+  assert.match(burn, / 240\/min$/, "窗口 [30 s, 90 s]：800 − 560");
+});
+
+test("Token Rate：读取间隔和窗口边界不对齐时，基线取窗口起点之前最近的样本，稳定输出时按每分钟算出实际速率", () => {
+  const { clock, sample } = missionReader();
+  // 每 25 秒读一次，每秒稳定输出 4 个 token，即 240/min
+  let burn = "";
+  for (let at = 0; at <= 100; at += 25) {
+    clock.now = 1_000_000 + at * 1000;
+    burn = sample({ output: at * 4 }).burn;
+  }
+  assert.match(burn, / 240\/min$/);
+});
+
+test("Token Rate：空闲后照常随时钟更新，60 秒内没有新 token 时降到 0/min", () => {
+  const { clock, sample } = missionReader();
+  // 前 10 秒每秒输出 10 个 token，之后空闲，累计值停在 600；每秒读一次
+  let burn = "";
+  for (let at = 0; at <= 70; at++) {
+    clock.now = 1_000_000 + at * 1000;
+    const busy = at <= 10;
+    burn = sample({ output: 500 + Math.min(at, 10) * 10, state: busy ? "working" : "ready" }).burn;
+    if (at === 69) assert.match(burn, / 10\/min$/, "窗口 [9 s, 69 s] 里还有最后 1 秒的 10 个 token");
+  }
+  assert.match(burn, / 0\/min$/, "窗口 [10 s, 70 s] 内没有增长");
+});
+
+test("会话历史：长时间每秒读取后，Token Rate 仍按 60 秒窗口计算", () => {
+  const { clock, sample } = missionReader();
+  let burn = sample({ output: 0 }).burn;
+  for (let i = 1; i <= 2_000; i++) {
+    clock.now += 1000;
+    burn = sample({ output: i * 3 }).burn;
+  }
+  assert.match(burn, / 180\/min$/, "60 秒 × 每秒 3 个 token");
 });
 
 test("Token Rate 小于 1000 时显示整数，不小于 1000 时显示为 1.2k/min", () => {
@@ -131,6 +186,19 @@ test("会话历史：会话数超过上限后，被淘汰的会话再次出现�
     clock.now += 60_000;
     assert.equal(sample({ thread: "first" }).tplus, expected, `另有 ${others} 个会话`);
   }
+});
+
+test("会话历史：一直被访问的会话不会被淘汰，最久未访问的会话被淘汰", () => {
+  const { clock, sample } = missionReader();
+  sample({ thread: "kept" });
+  sample({ thread: "evicted" });
+  for (let i = 0; i < 100; i++) {
+    clock.now += 1000;
+    sample({ thread: `other-${i}` });
+    assert.notEqual(sample({ thread: "kept" }).tplus, "T+00:00:00", `第 ${i} 个新会话之后`);
+  }
+  assert.equal(sample({ thread: "kept" }).tplus, "T+00:01:40");
+  assert.equal(sample({ thread: "evicted" }).tplus, "T+00:00:00");
 });
 
 /**
@@ -212,6 +280,29 @@ test("空闲时 5H 的重置倒计时随时钟减少", () => {
   assert.equal(reset(), "59m");
   clock += 59 * 60_000;
   assert.equal(reset(), "0m");
+});
+
+test("重置倒计时：不满 1 小时显示分钟，满 1 小时显示时和分，满 1 天显示天和时，向下取整；已过期或无穷远时为 0m", () => {
+  // 默认假时钟为 1000 秒；resets_at 是秒
+  /** @type {Array<[number, string]>} 距重置的秒数、预期倒计时 */
+  const cases = [
+    [0, "0m"],
+    [59, "0m"],
+    [12 * 60 + 59, "12m"],
+    [3_600, "1h0m"],
+    [(60 + 12) * 60, "1h12m"],
+    [86_400 - 1, "23h59m"],
+    [(27 * 60 + 59) * 60, "1d3h"],
+    [-5, "0m"],
+    // 换算成毫秒后溢出为 Infinity
+    [1e308, "0m"],
+  ];
+  const read = reader("mission", { git: () => null });
+  for (const [inSec, expected] of cases) {
+    const s = fullSnapshot();
+    /** @type {any} */ (s.account.rate_limits[0]).primary_limit.resets_at = 1_000 + inSec;
+    assert.equal(/⟳(\S+)/.exec(lines(read(s))[1] ?? "")?.[1], expected, `${inSec} 秒`);
+  }
 });
 
 for (const columns of [100, 80]) {

@@ -200,3 +200,23 @@ test("Busy 之后空闲时，不同时间的两次读取返回完全相同的 UI
   clock += 37_000;
   assert.deepEqual(read(withState("ready")), first);
 });
+
+test("圆点的动画帧按会话开始后的整秒数计：空闲时冻结，再次 Busy 时直接跳到当前秒", () => {
+  let clock = 1_000_000;
+  const read = reader("zen", { now: () => clock });
+  /** @type {Array<[number, string, string]>} 距开始的毫秒数、状态、预期圆点（偶数帧为 ○） */
+  const reads = [
+    [0, "thinking", "○"],
+    [1_000, "thinking", "●"],
+    [1_600, "working", "●"],
+    [2_000, "working", "○"],
+    [3_000, "ready", "●"],
+    [10_000, "waiting", "●"],
+    [12_000, "thinking", "○"],
+    [13_000, "thinking", "●"],
+  ];
+  for (const [at, state, dot] of reads) {
+    clock = 1_000_000 + at;
+    assert.equal(dotOf(read(withState(state))), dot, `t=${at} ${state}`);
+  }
+});

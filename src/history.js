@@ -11,7 +11,7 @@
  *   frame: number,
  * }} History 会话历史派生值
  *   elapsedMs：T+，从 Provider 第一次看到这个会话开始的毫秒数；
- *   tokenRate：Token Rate，最近 60 秒内累计输出 token 的实际增量（每分钟），样本不足时为 null；
+ *   tokenRate：Token Rate，最近 60 秒内累计输出 token 的实际增量（每分钟，不外推），样本不足时为 null；
  *   rateSeries：Token Rate 历史序列，每次读取时的 Token Rate，从旧到新，不含 null，最多 MAX_SERIES 个；
  *   frame：动画帧号，Busy 时按秒递增，非 Busy 时冻结
  */
@@ -61,18 +61,20 @@ export function createHistory() {
 }
 
 /**
- * 窗口内最早和最新两个样本之差。会话不满 60 秒时，窗口里最早的样本就是第一个样本，
- * 所以得到的是"到目前为止的增量"；不按实际时长换算，也就是不做外推。
- * @param {readonly Sample[]} samples @param {number} nowMs
+ * 基线取窗口起点（now − 60 秒）或之前最近的样本；没有这样的样本时（会话不满 60 秒）取第一个样本，
+ * 得到的是"到目前为止的增量"。增量按基线到最新样本的实际时长换算成每分钟，时长不足 60 秒时按 60 秒算，
+ * 也就是不做外推；读取间隔和窗口边界不对齐时，时长略超过 60 秒，结果仍是每分钟的实际速率。
+ * @param {readonly Sample[]} samples 按时间从旧到新 @param {number} nowMs
  * @returns {number | null}
  */
 function tokenRate(samples, nowMs) {
-  const inWindow = samples.filter((s) => s.atMs >= nowMs - RATE_WINDOW_MS);
-  const first = inWindow[0];
-  const last = inWindow[inWindow.length - 1];
-  if (inWindow.length < 2 || !first || !last) return null;
+  let base = samples[0];
+  for (const s of samples) if (s.atMs <= nowMs - RATE_WINDOW_MS) base = s;
+  const last = samples[samples.length - 1];
+  if (!base || !last || base === last) return null;
   // 累计值变小（例如计数被重置）时按 0 处理
-  return Math.max(0, last.output - first.output);
+  const increase = Math.max(0, last.output - base.output);
+  return (increase * RATE_WINDOW_MS) / Math.max(RATE_WINDOW_MS, last.atMs - base.atMs);
 }
 
 /**

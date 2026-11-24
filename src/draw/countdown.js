@@ -4,9 +4,9 @@
 
 const MINUTE_MS = 60_000;
 
-/** @param {number} ms 剩余毫秒数；负数和 NaN 按 0 处理 @returns {string} */
+/** @param {number} ms 剩余毫秒数；负数和非有限值（NaN、Infinity）按 0 处理 @returns {string} */
 export function formatCountdown(ms) {
-  const minutes = ms > 0 ? Math.floor(ms / MINUTE_MS) : 0;
+  const minutes = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / MINUTE_MS) : 0;
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor(minutes / 60) % 24;
   if (days > 0) return `${days}d${hours}h`;
