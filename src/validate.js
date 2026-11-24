@@ -6,7 +6,8 @@ import { Buffer } from "node:buffer";
 
 const MAX_JSON_BYTES = 64 * 1024;
 const MAX_TEXT_BYTES = 16 * 1024;
-const MAX_NODES = 256;
+// 节点上限导出给逐字渐变做节点预算
+export const MAX_NODES = 256;
 const MAX_DEPTH = 16;
 const MAX_HREF_BYTES = 8 * 1024;
 const MAX_GAP = Number.MAX_SAFE_INTEGER;

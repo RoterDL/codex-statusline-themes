@@ -3,6 +3,7 @@
 // id 同时是 MCP tool 名和资源 URI 的末段，发布后不能改名或删除（ADR-0001）。
 import { capsuleTheme } from "./capsule.js";
 import { zen } from "./zen.js";
+import { aurora } from "./aurora.js";
 
 /**
  * @typedef {import("../../types/statusline.js").UiTree} UiTree
@@ -21,4 +22,4 @@ import { zen } from "./zen.js";
  */
 
 /** @type {readonly Theme[]} */
-export const THEMES = [capsuleTheme, zen];
+export const THEMES = [capsuleTheme, zen, aurora];
