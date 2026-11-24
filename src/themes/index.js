@@ -6,7 +6,8 @@ import { zen } from "./zen.js";
 /**
  * @typedef {import("../../types/statusline.js").UiTree} UiTree
  * @typedef {import("../snapshot.js").View} View
- * @typedef {{ view: View }} RenderInput 渲染函数的输入；后续会加入会话历史派生值和 git 结果
+ * @typedef {import("../history.js").History} History
+ * @typedef {{ view: View, history: History }} RenderInput 渲染函数的输入；history 是会话历史派生值
  * @typedef {{
  *   id: string,
  *   title: string,

@@ -19,12 +19,13 @@ export const zen = {
   title: "Zen",
   description: "Minimal one-line statusline that uses only Codex semantic colors and ANSI base colors.",
   lines: 1,
-  render({ view }) {
+  render({ view, history }) {
     /** @type {Element[][]} 每个 Segment 是一组行内节点 */
     const segments = [];
 
-    // TODO(05)：Busy 时圆点在 ●/○ 之间呼吸；现在静态显示
-    const head = [paint("status-state", "●"), NBSP, paint("status-model", view.model ?? "--")];
+    // Busy 时圆点按帧号在 ○/● 之间呼吸（偶数帧为 ○，进入 Busy 的第一秒就和空闲不同）；空闲时静止为 ●
+    const dot = view.busy && history.frame % 2 === 0 ? "○" : "●";
+    const head = [paint("status-state", dot), NBSP, paint("status-model", view.model ?? "--")];
     if (view.reasoning !== null) head.push(NBSP, paint("status-metadata", view.reasoning));
     segments.push(head);
 

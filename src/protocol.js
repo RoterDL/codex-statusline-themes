@@ -3,11 +3,12 @@
 import { readFileSync } from "node:fs";
 import { THEMES } from "./themes/index.js";
 import { normalizeSnapshot } from "./snapshot.js";
+import { createHistory } from "./history.js";
 import { validateUiTree } from "./validate.js";
 
 /**
  * @typedef {import("./themes/index.js").Theme} Theme
- * @typedef {import("./snapshot.js").View} View
+ * @typedef {import("./themes/index.js").RenderInput} RenderInput
  */
 
 export const SERVER_NAME = "codex-statusline-themes";
@@ -40,6 +41,7 @@ export function themeUri(theme) {
 export function createHandler(options = {}) {
   const now = options.now ?? Date.now;
   const themes = options.themes ?? THEMES;
+  const history = createHistory();
 
   /** @param {unknown} params @param {string} key @returns {Theme} */
   function themeFrom(params, key) {
@@ -89,8 +91,10 @@ export function createHandler(options = {}) {
       case "resources/read": {
         const theme = themeFrom(params, "uri");
         const snapshot = /** @type {any} */ (params)._meta?.[SNAPSHOT_KEY];
-        const view = normalizeSnapshot(snapshot, now());
-        return { contents: [{ uri: themeUri(theme), mimeType: "application/json", text: renderSafely(theme, view) }] };
+        const nowMs = now();
+        const view = normalizeSnapshot(snapshot, nowMs);
+        const input = { view, history: history.record(view, nowMs) };
+        return { contents: [{ uri: themeUri(theme), mimeType: "application/json", text: renderSafely(theme, input) }] };
       }
       default:
         throw new RpcError(-32601, "Method not found");
@@ -114,11 +118,12 @@ export function createHandler(options = {}) {
 
 /**
  * 渲染并校验；渲染抛异常或结果不合法时返回兜底 UI Tree，保证 Codex 不会停止轮询。
- * @param {Theme} theme @param {View} view @returns {string} UI Tree 的 JSON
+ * @param {Theme} theme @param {RenderInput} input @returns {string} UI Tree 的 JSON
  */
-function renderSafely(theme, view) {
+function renderSafely(theme, input) {
+  const { view } = input;
   try {
-    const result = validateUiTree(theme.render({ view }));
+    const result = validateUiTree(theme.render(input));
     if (result.ok) return result.json;
   } catch {
     // 落到兜底 UI Tree
