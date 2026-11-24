@@ -112,7 +112,7 @@ Options:
 |---|---|
 | `--theme <id>` | Show only this Theme: `capsule`, `zen`, `aurora`, `mission`, `vitals`, `quest`. |
 | `--scenario <id>` | Show only this scenario: `starting`, `idle`, `thinking`, `context-danger`, `limit-exceeded`, `minimal`. |
-| `--width <N>` | Terminal width in columns. The default is the current terminal width, or 100. The Statusline is rendered at N − 2 columns, because Codex indents the footer by 2 columns. |
+| `--width <N>` | Terminal width in columns. The default is the current terminal width, or 100. The Statusline is rendered at N − 2 columns, because Codex indents the Statusline by 2 columns. |
 | `--no-color` | Print plain text without escape sequences. |
 | `-h`, `--help` | Show help. |
 
@@ -139,6 +139,9 @@ A value above 100% is shown as it is (for example `112%`) and counts as danger.
 
 **The Statusline shows "Status line timed out · /statusline", "Status line unavailable · /statusline" or "Status line failed · /statusline".**
 Codex stops reading a Provider after one error or timeout. Open `/statusline` and select the Provider again; this restarts the reads. Press F2 to see the attempt that failed.
+
+**The Statusline times out in a repository on a network filesystem.**
+Each read runs git synchronously, within a 300 ms budget, and git is killed when the budget runs out. On a network filesystem (for example NFS or SMB), git can hang in uninterruptible IO and cannot be killed at once, so a read can still exceed the 1 s limit of Codex. Select the Provider again in `/statusline` to restart the reads.
 
 **You changed the code of the Provider.**
 Codex keeps using the running Provider process. Restart the Provider process (for example, restart Codex) to load the changes.

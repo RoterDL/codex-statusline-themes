@@ -32,7 +32,7 @@ import { DEFAULT_PAINT, InlineText, layoutText, visibleText, visitChunks } from 
 
 /**
  * 把 UI Tree 渲染成终端文本，各行用 "\n" 连接。
- * - width：Statusline 自身可用的列数（不包含 Codex 底栏的左侧缩进）。
+ * - width：Statusline 自身可用的列数（不包含 Codex 在 Statusline 左侧的缩进）。
  * - height：最多显示的行数，默认 2（Codex 内联模式的上限）。
  * - color：false 时输出纯文本，不含任何转义序列，并去掉行尾空格。
  * - colorLevel：色深，"truecolor"（默认）、"256" 或 "16"。

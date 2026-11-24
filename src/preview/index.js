@@ -11,8 +11,8 @@ import { SCENARIOS, SCENARIO_EPOCH_MS } from "./scenarios.js";
  * @typedef {import("./scenarios.js").Scenario} Scenario
  */
 
-/** Codex 底栏左侧缩进的列数：Statusline 实际可用宽度 = 终端宽度 − 2 */
-const FOOTER_INSET = 2;
+/** Codex 在 Statusline 左侧缩进的列数：Statusline 实际可用宽度 = 终端宽度 − 2 */
+const CODEX_STATUSLINE_INSET = 2;
 
 /**
  * 用假时钟把场景的 Snapshot 序列依次喂给消息处理函数，返回最后一帧的 UI Tree。
@@ -41,13 +41,13 @@ export function replayScenario(theme, scenario) {
 }
 
 /**
- * 渲染一个场景的最后一帧。columns 是终端宽度，Statusline 按 columns − 2 列渲染（Codex 底栏的左侧缩进）。
+ * 渲染一个场景的最后一帧。columns 是终端宽度，Statusline 按 columns − 2 列渲染（Codex 在 Statusline 左侧缩进 2 列）。
  * @param {Theme} theme @param {Scenario} scenario
  * @param {{ columns: number, color?: boolean }} options
  * @returns {string}
  */
 export function renderScenario(theme, scenario, { columns, color = true }) {
-  return renderUiTree(replayScenario(theme, scenario), { width: columns - FOOTER_INSET, color });
+  return renderUiTree(replayScenario(theme, scenario), { width: columns - CODEX_STATUSLINE_INSET, color });
 }
 
 const DEFAULT_COLUMNS = 100;
@@ -62,7 +62,7 @@ Options:
   --scenario <id>    Show only this scenario (${SCENARIOS.map((s) => s.id).join(", ")})
   --width <N>        Terminal width in columns (default: the current terminal, or ${DEFAULT_COLUMNS}).
                      The statusline is rendered at N - 2 columns, because Codex
-                     indents the footer by 2 columns.
+                     indents the statusline by 2 columns.
   --no-color         Print plain text without escape sequences
   -h, --help         Show this help
 `;
@@ -125,10 +125,10 @@ function gallery(opts, defaultColumns) {
   let columns = defaultColumns;
   if (opts.width !== null) {
     columns = /^\d+$/.test(opts.width) ? Number(opts.width) : NaN;
-    if (!(columns > FOOTER_INSET)) throw new UsageError(`--width must be an integer greater than ${FOOTER_INSET}: ${opts.width}`);
+    if (!(columns > CODEX_STATUSLINE_INSET)) throw new UsageError(`--width must be an integer greater than ${CODEX_STATUSLINE_INSET}: ${opts.width}`);
   }
 
-  const indent = " ".repeat(FOOTER_INSET);
+  const indent = " ".repeat(CODEX_STATUSLINE_INSET);
   const blocks = [];
   for (const theme of themes) {
     for (const scenario of scenarios) {

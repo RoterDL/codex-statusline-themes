@@ -112,7 +112,7 @@ npx -y codex-statusline-themes preview --theme capsule --scenario context-danger
 |---|---|
 | `--theme <id>` | 只显示这个 Theme：`capsule`、`zen`、`aurora`、`mission`、`vitals`、`quest`。 |
 | `--scenario <id>` | 只显示这个场景：`starting`、`idle`、`thinking`、`context-danger`、`limit-exceeded`、`minimal`。 |
-| `--width <N>` | 终端宽度（列数）。默认使用当前终端宽度，取不到时为 100。Statusline 按 N − 2 列渲染，因为 Codex 底栏左侧缩进 2 列。 |
+| `--width <N>` | 终端宽度（列数）。默认使用当前终端宽度，取不到时为 100。Statusline 按 N − 2 列渲染，因为 Codex 在 Statusline 左侧缩进 2 列。 |
 | `--no-color` | 输出不带转义序列的纯文本。 |
 | `-h`、`--help` | 显示帮助。 |
 
@@ -139,6 +139,9 @@ npx -y codex-statusline-themes preview --theme capsule --scenario context-danger
 
 **Statusline 显示 "Status line timed out · /statusline"、"Status line unavailable · /statusline" 或 "Status line failed · /statusline"。**
 Provider 出现一次错误或超时后，Codex 就停止读取。打开 `/statusline`，重新选择这个 Provider，Codex 会重新开始读取。按 F2 查看失败的那次尝试。
+
+**在网络文件系统上的仓库里，Statusline 超时。**
+每次读取都会同步运行 git，预算是 300 ms，超出预算时 git 会被结束。在网络文件系统（例如 NFS、SMB）上，git 可能卡在不可中断的 IO 里，不能马上被结束，所以一次读取仍可能超过 Codex 的 1 秒时限。在 `/statusline` 里重新选择这个 Provider，Codex 会重新开始读取。
 
 **修改了 Provider 的代码。**
 Codex 会继续使用正在运行的 Provider 进程。重启 Provider 进程（例如重启 Codex）后，修改才会生效。
