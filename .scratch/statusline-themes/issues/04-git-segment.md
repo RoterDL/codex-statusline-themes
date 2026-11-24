@@ -15,14 +15,14 @@ git 探测见 spec 模块 6：
 
 **Blocked by:** 03 (preview 命令与画廊)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Zen 的分支显示和项目名符合上面的规则
-- [ ] 整次探测共用 300 ms 预算；超时或出错时结果为"无"，`resources/read` 照常返回合法的 UI Tree
-- [ ] 按 cwd 缓存约 5 秒，用注入的时钟判断过期
-- [ ] 分支名等外部文本经过清洗，不含控制字符
-- [ ] 工厂函数支持注入 git 探测，默认使用真实 git；预设场景传入固定 git 结果，画廊里能看到 `⎇ master*`
-- [ ] 测试中创建真实的临时 git 仓库，覆盖：干净仓库、有未提交改动、detached HEAD、非 git 目录、目录不存在
-- [ ] 缓存测试：5 秒内修改仓库，结果不变；推进假时钟超过 5 秒后，结果更新
-- [ ] 慢 git 测试：在 `PATH` 最前面放一个会 sleep 的假 `git` 可执行文件。缓存未命中时，`resources/read` 仍然在预算内返回不带分支的合法 UI Tree
-- [ ] 重新生成 Zen 的 golden 文件，检查差异只来自分支 Segment
+- [x] Zen 的分支显示和项目名符合上面的规则
+- [x] 整次探测共用 300 ms 预算；超时或出错时结果为"无"，`resources/read` 照常返回合法的 UI Tree
+- [x] 按 cwd 缓存约 5 秒，用注入的时钟判断过期
+- [x] 分支名等外部文本经过清洗，不含控制字符
+- [x] 工厂函数支持注入 git 探测，默认使用真实 git；预设场景传入固定 git 结果，画廊里能看到 `⎇ master*`
+- [x] 测试中创建真实的临时 git 仓库，覆盖：干净仓库、有未提交改动、detached HEAD、非 git 目录、目录不存在
+- [x] 缓存测试：5 秒内修改仓库，结果不变；推进假时钟超过 5 秒后，结果更新
+- [x] 慢 git 测试：在 `PATH` 最前面放一个会 sleep 的假 `git` 可执行文件。缓存未命中时，`resources/read` 仍然在预算内返回不带分支的合法 UI Tree
+- [x] 重新生成 Zen 的 golden 文件，检查差异只来自分支 Segment
