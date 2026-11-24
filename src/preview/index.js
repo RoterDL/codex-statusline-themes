@@ -1,6 +1,6 @@
 // @ts-check
 // preview：不打开 Codex，用预设场景回放消息处理函数，再经渲染器输出画廊。
-import { createHandler, themeUri } from "../protocol.js";
+import { SNAPSHOT_KEY, createHandler, themeUri } from "../protocol.js";
 import { renderUiTree } from "../render/index.js";
 import { THEMES } from "../themes/index.js";
 import { SCENARIOS, SCENARIO_EPOCH_MS } from "./scenarios.js";
@@ -32,7 +32,7 @@ export function replayScenario(theme, scenario) {
         jsonrpc: "2.0",
         id: i + 1,
         method: "resources/read",
-        params: { uri: themeUri(theme), _meta: { "com.openai/codex-statusline-state": snapshot } },
+        params: { uri: themeUri(theme), _meta: { [SNAPSHOT_KEY]: snapshot } },
       })
     );
     tree = JSON.parse(reply.result.contents[0].text);

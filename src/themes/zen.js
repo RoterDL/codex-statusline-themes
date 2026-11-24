@@ -1,7 +1,7 @@
 // @ts-check
 // Zen：只用 status-* 语义色和 ANSI 基础色的极简 Theme。
 // 每个 Segment 是 wrap row 的一个子节点，Segment 内部用不换行空格连接，窄终端里整段换行。
-import { levelColor } from "../draw/palette.js";
+import { branchLabel, percentText } from "../draw/label.js";
 import { NBSP, paint, unbreakable } from "../draw/segment.js";
 
 /**
@@ -33,7 +33,7 @@ export const zen = {
     const place = view.project === null ? [] : [paint("status-path", view.project)];
     if (git !== null) {
       if (place.length > 0) place.push(NBSP);
-      place.push(paint("status-branch", unbreakable(`⎇ ${git.branch}${git.dirty ? "*" : ""}`)));
+      place.push(paint("status-branch", unbreakable(branchLabel(git))));
     }
     if (place.length > 0) segments.push(place);
 
@@ -58,6 +58,6 @@ export const zen = {
  * @returns {Element[]}
  */
 function usage(label, percent, level, normalColor) {
-  const value = percent === null ? "--" : `${percent}%`;
-  return [paint("status-metadata", label), NBSP, paint(levelColor(level, { normal: normalColor, ...ALERT_COLORS }), value)];
+  const color = level === "normal" ? normalColor : ALERT_COLORS[level];
+  return [paint("status-metadata", label), NBSP, paint(color, percentText(percent))];
 }

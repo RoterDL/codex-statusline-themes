@@ -3,8 +3,11 @@
 // 排布和 Mission Control 相同：一个 text 里用 "\n" 分开两行，每一行是一个不可断开的 chunk。
 // 根节点外面再包一层带背景色的 row，做出黑底。
 import { formatElapsed } from "../draw/clock.js";
+import { branchLabel, percentText } from "../draw/label.js";
 import { BRAILLE_LEVELS, sparkline } from "../draw/sparkline.js";
 import { joinSegments, joinWords, paint, unbreakable } from "../draw/segment.js";
+
+/** @typedef {import("../alert.js").AlertLevel} AlertLevel */
 
 const BLACK = "#000000";
 const GREEN = "#39FF14";
@@ -31,7 +34,7 @@ export const vitals = {
     const line1 = [
       joinWords([paint(GREEN, "♥"), paint(DIM, "HR"), paint(GREEN, heartRate(history.tokenRate))]),
       [paint(GREEN, sparkline(wave, WAVE_CELLS, { levels: BRAILLE_LEVELS, min: 0, max: BRAILLE_LEVELS.length - 1 }))],
-      joinWords([paint(DIM, "SpO₂"), paint(GREEN, percent(view.context.leftPercent))]),
+      joinWords([paint(DIM, "SpO₂"), paint(GREEN, percentText(view.context.leftPercent))]),
       joinWords([paint(DIM, "BP"), paint(GREEN, unbreakable(`${used(view.fiveHour)}/${used(view.weekly)}`))]),
       [paint(GREEN, unbreakable(model))],
     ];
@@ -39,7 +42,7 @@ export const vitals = {
     // 报警时第 2 行的标签和数值都改成红色
     const label = alarms.length > 0 ? RED : DIM;
     const value = alarms.length > 0 ? RED : GREEN;
-    const branch = git === null ? null : paint(value, unbreakable(`⎇ ${git.branch}${git.dirty ? "*" : ""}`));
+    const branch = git === null ? null : paint(value, unbreakable(branchLabel(git)));
     const line2 = [
       joinWords([paint(label, "BED"), paint(value, unbreakable(view.project ?? "--")), branch]),
       [paint(value, unbreakable(formatElapsed(history.elapsedMs)))],
@@ -58,7 +61,7 @@ export const vitals = {
  * @param {import("../snapshot.js").View} view @returns {string[]}
  */
 function dangerMetrics(view) {
-  /** @type {Array<[string, { usedPercent: number | null, level: string } | null]>} */
+  /** @type {Array<[string, { usedPercent: number | null, level: AlertLevel } | null]>} */
   const metrics = [["ctx", view.context], ["5h", view.fiveHour], ["wk", view.weekly]];
   return metrics.flatMap(([name, m]) => (m?.level === "danger" ? [`${name} ${m.usedPercent}%`] : []));
 }
@@ -69,11 +72,6 @@ function dangerMetrics(view) {
  */
 function heartRate(rate) {
   return rate === null ? "--" : String(Math.round(rate / 60));
-}
-
-/** @param {number | null} value @returns {string} */
-function percent(value) {
-  return value === null ? "--" : `${value}%`;
 }
 
 /** @param {{ usedPercent: number } | null} limit @returns {string} 限额用量 %，不带百分号；无数据时为 `--` */

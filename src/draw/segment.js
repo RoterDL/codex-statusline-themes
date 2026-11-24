@@ -10,7 +10,7 @@ import { linebreaks } from "../render/linebreak.js";
  */
 
 export const NBSP = "\u00a0";
-const WORD_JOINER = "\u2060";
+export const WORD_JOINER = "\u2060";
 
 /**
  * 让一段文本在 Codex 里不会从中间断开：普通空格换成 NBSP，每个断行机会前插入 U+2060。

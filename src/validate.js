@@ -70,7 +70,7 @@ function checkTree(root) {
       if (textBytes > MAX_TEXT_BYTES) return "leaf text exceeds 16 KiB";
       continue;
     }
-    if (!isObject(node)) return `${path}: node must be a string, null or element`;
+    if (!isPlainObject(node)) return `${path}: node must be a string, null or element`;
 
     const type = node.type;
     if (typeof type !== "string" || !Object.hasOwn(NODE_KEYS, type)) return `${path}: unknown type`;
@@ -92,7 +92,7 @@ function checkTree(root) {
 
 /** @param {string} type @param {unknown} props @returns {string | null} */
 function checkProps(type, props) {
-  if (!isObject(props)) return "must be an object";
+  if (!isPlainObject(props)) return "must be an object";
   /** @type {Record<string, (value: unknown) => boolean>} */
   const rules =
     type === "text"
@@ -136,7 +136,10 @@ function isHref(value) {
   }
 }
 
-/** @param {unknown} value @returns {value is Record<string, unknown>} */
-function isObject(value) {
+/**
+ * 普通对象：非 null、不是数组。protocol.js 和 snapshot.js 也用这个检查。
+ * @param {unknown} value @returns {value is Record<string, unknown>}
+ */
+export function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

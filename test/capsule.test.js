@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { renderScenario, replayScenario } from "../src/preview/index.js";
 import { renderUiTree } from "../src/render/index.js";
 import { SCENARIOS } from "../src/preview/scenarios.js";
-import { capsuleTheme } from "../src/themes/capsule.js";
+import { capsule } from "../src/themes/capsule.js";
 import { fullSnapshot, plainText, reader } from "./helpers.js";
 
 /** @typedef {import("../types/statusline.js").UiTree} UiTree */
@@ -133,8 +133,8 @@ function capsuleTexts(tree) {
 for (const columns of [100, 80]) {
   test(`${columns} 列终端：每个预设场景的每颗胶囊都完整地出现在同一行`, () => {
     for (const scenario of SCENARIOS) {
-      const lines = renderScenario(capsuleTheme, scenario, { columns, color: false }).split("\n");
-      for (const text of capsuleTexts(replayScenario(capsuleTheme, scenario))) {
+      const lines = renderScenario(capsule, scenario, { columns, color: false }).split("\n");
+      for (const text of capsuleTexts(replayScenario(capsule, scenario))) {
         assert.ok(
           lines.some((line) => line.replaceAll("\u00a0", " ").includes(text)),
           `${scenario.id}：胶囊 ${JSON.stringify(text)} 被折断\n${lines.join("\n")}`,
@@ -146,7 +146,7 @@ for (const columns of [100, 80]) {
 
 test("80 列终端：每个预设场景都在一行内显示模型和上下文用量", () => {
   for (const scenario of SCENARIOS) {
-    const lines = renderScenario(capsuleTheme, scenario, { columns: 80, color: false }).split("\n");
+    const lines = renderScenario(capsule, scenario, { columns: 80, color: false }).split("\n");
     assert.equal(lines.length, 1, `${scenario.id}\n${lines.join("\n")}`);
     assert.match(lines[0] ?? "", /gpt-5\.5/);
     assert.match(lines[0] ?? "", /[▰▱]{10}.(\d+%|--)/);
@@ -156,9 +156,9 @@ test("80 列终端：每个预设场景都在一行内显示模型和上下文�
 test("窄终端里胶囊整体换到下一行，不从中间断开", () => {
   const scenario = SCENARIOS.find((s) => s.id === "thinking");
   if (!scenario) throw new Error("缺少 thinking 场景");
-  const lines = renderScenario(capsuleTheme, scenario, { columns: 44, color: false }).split("\n");
+  const lines = renderScenario(capsule, scenario, { columns: 44, color: false }).split("\n");
   assert.equal(lines.length, 2);
-  for (const text of capsuleTexts(replayScenario(capsuleTheme, scenario))) {
+  for (const text of capsuleTexts(replayScenario(capsule, scenario))) {
     assert.ok(lines.some((line) => line.replaceAll("\u00a0", " ").includes(text)), `${text}\n${lines.join("\n")}`);
   }
 });

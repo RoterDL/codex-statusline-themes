@@ -15,12 +15,12 @@ const CACHE_MAX_ENTRIES = 32;
 const SHORT_HASH_LENGTH = 7;
 
 /**
- * 不带缓存的探测：最多两次 git 调用，共用 budgetMs 的预算。
- * @param {string} cwd @param {number} [budgetMs]
+ * 不带缓存的探测：最多两次 git 调用，共用 BUDGET_MS 的预算。
+ * @param {string} cwd
  * @returns {GitInfo | null}
  */
-export function probeGit(cwd, budgetMs = BUDGET_MS) {
-  const deadline = performance.now() + budgetMs;
+function probeGit(cwd) {
+  const deadline = performance.now() + BUDGET_MS;
   const root = git(cwd, deadline, ["rev-parse", "--show-toplevel"]);
   if (root === null) return null;
   const status = git(cwd, deadline, ["status", "--porcelain=v2", "--branch"]);
@@ -41,19 +41,18 @@ export function probeGit(cwd, budgetMs = BUDGET_MS) {
 
 /**
  * 带缓存的探测。缓存同时记住"不在仓库里"和超时的结果，避免慢 git 每次读取都消耗预算。
- * @param {{ now?: () => number, probe?: GitProbe }} [options] now：毫秒时钟；probe：不带缓存的探测
+ * @param {{ now?: () => number }} [options] now：毫秒时钟
  * @returns {GitProbe}
  */
 export function createGitProbe(options = {}) {
   const now = options.now ?? Date.now;
-  const probe = options.probe ?? ((cwd) => probeGit(cwd));
   /** @type {Map<string, { at: number, info: GitInfo | null }>} */
   const cache = new Map();
   return (cwd) => {
     const t = now();
     const hit = cache.get(cwd);
     if (hit && t - hit.at < CACHE_TTL_MS) return hit.info;
-    const info = probe(cwd);
+    const info = probeGit(cwd);
     cache.delete(cwd);
     cache.set(cwd, { at: t, info });
     // Map 按插入顺序迭代，第一个键就是最久没有刷新的 cwd
@@ -70,6 +69,8 @@ export function createGitProbe(options = {}) {
 function git(cwd, deadline, args) {
   const timeout = Math.floor(deadline - performance.now());
   if (timeout <= 0) return null;
+  // spawnSync 把 ENOENT、超时等错误放在 result.error 里，但 cwd 含 NUL 字符时会同步抛 ERR_INVALID_ARG_VALUE；
+  // cwd 原样来自 Snapshot，所以这里仍要 try/catch
   try {
     const result = spawnSync("git", args, {
       cwd,

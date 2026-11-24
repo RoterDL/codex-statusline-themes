@@ -1,12 +1,11 @@
 // @ts-check
 // 渐变：hex 颜色插值和逐字着色。
+import { WORD_JOINER } from "./segment.js";
 
 /**
  * @typedef {import("../../types/statusline.js").Element} Element
  * @typedef {import("../../types/statusline.js").Color} Color
  */
-
-const WORD_JOINER = "⁠";
 
 /** @param {string} hex `#RRGGBB` @returns {[number, number, number]} */
 function rgb(hex) {
@@ -19,7 +18,7 @@ function rgb(hex) {
  * @param {string} a `#RRGGBB` @param {string} b `#RRGGBB` @param {number} t 0 为 a，1 为 b，超出时取边界
  * @returns {Color} 大写的 `#RRGGBB`
  */
-export function mixHex(a, b, t) {
+function mixHex(a, b, t) {
   const k = Math.min(Math.max(t, 0), 1);
   const [ar, ag, ab] = rgb(a);
   const [br, bg, bb] = rgb(b);

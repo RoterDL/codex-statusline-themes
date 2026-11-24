@@ -2,7 +2,7 @@
 // Theme 注册表。新增 Theme：在 themes/ 下实现一个导出 Theme 对象的模块，再加进 THEMES。
 // id 同时是 MCP tool 名和资源 URI 的末段，发布后不能改名或删除（ADR-0001）。
 import { aurora } from "./aurora.js";
-import { capsuleTheme } from "./capsule.js";
+import { capsule } from "./capsule.js";
 import { mission } from "./mission.js";
 import { quest } from "./quest.js";
 import { vitals } from "./vitals.js";
@@ -25,4 +25,4 @@ import { zen } from "./zen.js";
  */
 
 /** @type {readonly Theme[]} */
-export const THEMES = [capsuleTheme, zen, aurora, mission, vitals, quest];
+export const THEMES = [capsule, zen, aurora, mission, vitals, quest];

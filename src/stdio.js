@@ -3,14 +3,13 @@
 import { createInterface } from "node:readline";
 
 /**
+ * 从 process.stdin 读请求，向 process.stdout 写响应。
  * @param {(request: unknown) => unknown} handle 消息处理函数
- * @param {{ input?: any, output?: any }} [streams] 默认 process.stdin / process.stdout
  * @returns {Promise<void>} 输入结束时完成
  */
-export function serveStdio(handle, streams = {}) {
-  const input = streams.input ?? process.stdin;
-  const output = streams.output ?? process.stdout;
-  const lines = createInterface({ input, crlfDelay: Infinity });
+export function serveStdio(handle) {
+  const output = process.stdout;
+  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
 
   lines.on("line", (/** @type {string} */ line) => {
     if (line.trim() === "") return;

@@ -3,6 +3,7 @@
 // 外部文本在这里清洗，UI Tree 里的换行只会来自 Theme 自己的排布。
 import { homedir } from "node:os";
 import { alertLevel } from "./alert.js";
+import { isPlainObject } from "./validate.js";
 
 /**
  * @typedef {import("./alert.js").AlertLevel} AlertLevel
@@ -84,12 +85,8 @@ export function snapshotCwd(raw) {
  * @param {GitInfo | null} git @returns {GitView | null}
  */
 export function normalizeGit(git) {
-  try {
-    const branch = cleanText(git?.branch);
-    return branch === null ? null : { branch, dirty: git?.dirty === true };
-  } catch {
-    return null;
-  }
+  const branch = cleanText(git?.branch);
+  return branch === null ? null : { branch, dirty: git?.dirty === true };
 }
 
 /** @param {unknown} raw @param {number} nowMs @param {GitInfo | null} git @returns {View} */
@@ -151,7 +148,7 @@ function limitWindows(rateLimits, nowMs) {
   /** @type {{ fiveHour: LimitView | null, weekly: LimitView | null }} */
   const out = { fiveHour: null, weekly: null };
   if (!Array.isArray(rateLimits)) return out;
-  const snapshots = rateLimits.filter(isObject);
+  const snapshots = rateLimits.filter(isPlainObject);
   const chosen = snapshots.find((s) => s.limit_id === "codex") ?? snapshots[0];
   if (!chosen) return out;
 
@@ -220,12 +217,7 @@ function baseName(cwd) {
 
 /** @param {unknown} obj @param {string} key @returns {unknown} */
 function field(obj, key) {
-  return isObject(obj) ? obj[key] : undefined;
-}
-
-/** @param {unknown} value @returns {value is Record<string, unknown>} */
-function isObject(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return isPlainObject(obj) ? obj[key] : undefined;
 }
 
 /** @param {unknown} value @returns {value is number} */

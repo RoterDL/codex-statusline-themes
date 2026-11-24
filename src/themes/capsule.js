@@ -1,8 +1,9 @@
 // @ts-check
 // Capsule（推荐）：1 行，柔和的固定 hex 配色。每个 Segment 是一颗胶囊，告警时胶囊背景改为警告色或危险色。
 import { BLOCKS, bar } from "../draw/bar.js";
-import { capsule } from "../draw/capsule.js";
-import { levelColor, worstLevel } from "../draw/palette.js";
+import { capsule as drawCapsule } from "../draw/capsule.js";
+import { branchLabel, percentText } from "../draw/label.js";
+import { worstLevel } from "../draw/palette.js";
 import { joinWords } from "../draw/segment.js";
 
 /**
@@ -24,7 +25,7 @@ const SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
 const IDLE_DOT = "●";
 
 /** @type {import("./index.js").Theme} */
-export const capsuleTheme = {
+export const capsule = {
   id: "capsule",
   title: "Capsule",
   description: "One-line statusline of soft-colored capsules with rounded half-block ends; no Nerd Font needed.",
@@ -35,14 +36,13 @@ export const capsuleTheme = {
 
     const spinner = view.busy ? /** @type {string} */ (SPINNER[history.frame % SPINNER.length]) : IDLE_DOT;
     const reasoning = view.reasoning;
-    capsules.push(capsule(MODEL_BG, INK, joinWords([spinner, view.model ?? "--", reasoning && "·", reasoning])));
+    capsules.push(drawCapsule(MODEL_BG, INK, joinWords([spinner, view.model ?? "--", reasoning && "·", reasoning])));
 
-    const branch = git === null ? null : `⎇ ${git.branch}${git.dirty ? "*" : ""}`;
-    if (view.project !== null || branch !== null) capsules.push(capsule(PLACE_BG, INK, joinWords([view.project, branch])));
+    const branch = git === null ? null : branchLabel(git);
+    if (view.project !== null || branch !== null) capsules.push(drawCapsule(PLACE_BG, INK, joinWords([view.project, branch])));
 
     const ctx = view.context;
-    const ctxText = ctx.usedPercent === null ? "--" : `${ctx.usedPercent}%`;
-    capsules.push(capsule(levelColor(ctx.level, CONTEXT_BG), INK, joinWords([bar(ctx.usedPercent, BLOCKS), ctxText])));
+    capsules.push(drawCapsule(CONTEXT_BG[ctx.level], INK, joinWords([bar(ctx.usedPercent, BLOCKS), percentText(ctx.usedPercent)])));
 
     const limits = [
       view.fiveHour && { label: "5h", ...view.fiveHour },
@@ -51,7 +51,7 @@ export const capsuleTheme = {
     if (limits.length > 0) {
       const words = limits.flatMap((l, i) => [i > 0 ? "·" : null, l.label, `${l.usedPercent}%`]);
       const level = worstLevel(limits.map((l) => l.level));
-      capsules.push(capsule(levelColor(level, LIMIT_BG), INK, joinWords(words)));
+      capsules.push(drawCapsule(LIMIT_BG[level], INK, joinWords(words)));
     }
 
     return { type: "row", props: { gap: 1, wrap: "wrap" }, children: capsules };

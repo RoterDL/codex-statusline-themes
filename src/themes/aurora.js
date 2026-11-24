@@ -3,7 +3,7 @@
 import { BLOCKS, bar, filledCells } from "../draw/bar.js";
 import { formatCountdown } from "../draw/countdown.js";
 import { countNodes, gradientAt, gradientText } from "../draw/gradient.js";
-import { levelColor } from "../draw/palette.js";
+import { branchLabel, percentText } from "../draw/label.js";
 import { joinWords, paint, unbreakable } from "../draw/segment.js";
 import { MAX_NODES } from "../validate.js";
 
@@ -40,19 +40,18 @@ export const aurora = {
     const model = { type: "text", children: [] };
     segments.push(joinWords([paint(STAR, "✦"), model]));
 
-    const branch = git === null ? null : paint(BRANCH, unbreakable(`⎇ ${git.branch}${git.dirty ? "*" : ""}`));
+    const branch = git === null ? null : paint(BRANCH, unbreakable(branchLabel(git)));
     const project = view.project === null ? null : paint(PROJECT, unbreakable(view.project));
     if (project !== null || branch !== null) segments.push(joinWords([project, branch]));
 
     const ctx = view.context;
-    const ctxText = ctx.usedPercent === null ? "--" : `${ctx.usedPercent}%`;
-    segments.push(joinWords([contextBar(ctx.usedPercent), paint(levelColor(ctx.level, VALUE), ctxText)]));
+    segments.push(joinWords([contextBar(ctx.usedPercent), paint(VALUE[ctx.level], percentText(ctx.usedPercent))]));
 
     const fiveHour = view.fiveHour;
     if (fiveHour !== null) {
       const resetsIn = fiveHour.resetsInSec;
       const reset = resetsIn === null ? null : paint(DIM, unbreakable(`⟳ ${formatCountdown(resetsIn * 1000)}`));
-      const value = paint(levelColor(fiveHour.level, VALUE), `${fiveHour.usedPercent}%`);
+      const value = paint(VALUE[fiveHour.level], percentText(fiveHour.usedPercent));
       segments.push(joinWords([paint(DIM, "5h"), value, reset]));
     }
 

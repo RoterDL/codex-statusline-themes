@@ -2,7 +2,7 @@
 // Quest：1 行复古 RPG 风格。剩余上下文是 HP 红心，5h 剩余额度是 MP 菱形，累计输出 token 决定等级。
 // 配色是自拟的复古调色板，不取自任何具体游戏。
 import { DIAMONDS, HEARTS, bar } from "../draw/bar.js";
-import { levelColor } from "../draw/palette.js";
+import { branchName } from "../draw/label.js";
 import { NBSP, paint, unbreakable } from "../draw/segment.js";
 
 /**
@@ -48,7 +48,7 @@ export const quest = {
     const mpLeft = fiveHour === null ? null : Math.max(0, 100 - fiveHour.usedPercent);
     segments.push(gauge("MP", mpLeft, fiveHour?.level ?? "normal", MP_COLORS, DIAMONDS));
 
-    const branch = git === null ? null : `${git.branch}${git.dirty ? "*" : ""}`;
+    const branch = git === null ? null : branchName(git);
     const place = [view.project, branch].filter((p) => p !== null).join("@");
     if (place !== "") segments.push([paint(GOLD, "⚑"), NBSP, paint(PLACE, unbreakable(place))]);
 
@@ -81,6 +81,6 @@ function level(output) {
  * @returns {Element[]}
  */
 function gauge(label, left, alert, colors, style) {
-  const value = left === null ? paint(DIM, "--") : paint(levelColor(alert, colors), unbreakable(bar(left, style)));
+  const value = left === null ? paint(DIM, "--") : paint(colors[alert], unbreakable(bar(left, style)));
   return [paint(GOLD, label), NBSP, value];
 }

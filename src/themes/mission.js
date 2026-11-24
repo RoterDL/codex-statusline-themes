@@ -3,9 +3,9 @@
 // 根节点是一个 text，两行之间用 "\n" 分开。每一行内部全部用不换行空格连接，整行是一个不可断开的 chunk：
 // 终端太窄时这一行在行尾截断为 `…`，不会折到下一行把第 2 行挤掉。
 import { GAUGE, bar } from "../draw/bar.js";
-import { levelColor } from "../draw/palette.js";
 import { formatElapsed } from "../draw/clock.js";
 import { formatCountdown } from "../draw/countdown.js";
+import { branchLabel, percentText } from "../draw/label.js";
 import { sparkline } from "../draw/sparkline.js";
 import { NBSP, joinSegments, joinWords, paint, unbreakable } from "../draw/segment.js";
 
@@ -35,7 +35,7 @@ export const mission = {
     const marker = view.busy && history.frame % 2 === 0 ? "○" : "◉";
     const state = view.state === null ? "--" : view.state.toUpperCase();
     const model = `${view.model ?? "--"}${view.reasoning === null ? "" : `/${view.reasoning}`}`;
-    const branch = git === null ? null : paint(AMBER, unbreakable(`⎇ ${git.branch}${git.dirty ? "*" : ""}`));
+    const branch = git === null ? null : paint(AMBER, unbreakable(branchLabel(git)));
     const path = view.cwd === null ? null : paint(PHOSPHOR, unbreakable(shortPath(view.cwd)));
     const line1 = [
       [paint(AMBER, unbreakable(formatElapsed(history.elapsedMs)))],
@@ -84,6 +84,5 @@ function formatRate(rate) {
  * @returns {Element[]}
  */
 function gauge(label, percent, level) {
-  const value = percent === null ? "--" : `${percent}%`;
-  return joinWords([paint(AMBER, label), paint(levelColor(level, GAUGE_COLORS), unbreakable(`${bar(percent, GAUGE, GAUGE_CELLS)} ${value}`))]);
+  return joinWords([paint(AMBER, label), paint(GAUGE_COLORS[level], unbreakable(`${bar(percent, GAUGE, GAUGE_CELLS)} ${percentText(percent)}`))]);
 }

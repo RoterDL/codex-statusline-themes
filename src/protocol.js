@@ -5,7 +5,7 @@ import { THEMES } from "./themes/index.js";
 import { normalizeGit, normalizeSnapshot, snapshotCwd } from "./snapshot.js";
 import { createGitProbe } from "./git.js";
 import { createHistory } from "./history.js";
-import { validateUiTree } from "./validate.js";
+import { isPlainObject, validateUiTree } from "./validate.js";
 
 /**
  * @typedef {import("./themes/index.js").Theme} Theme
@@ -14,7 +14,8 @@ import { validateUiTree } from "./validate.js";
  */
 
 export const SERVER_NAME = "codex-statusline-themes";
-const SNAPSHOT_KEY = "com.openai/codex-statusline-state";
+/** resources/read 的 params._meta 里携带 Snapshot 的键 */
+export const SNAPSHOT_KEY = "com.openai/codex-statusline-state";
 const PROTOCOL_VERSION = "2025-06-18";
 const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -58,11 +59,19 @@ export function createHandler(options = {}) {
     }
   }
 
-  /** @param {unknown} params @param {string} key @returns {Theme} */
-  function themeFrom(params, key) {
-    const value = isPlainObject(params) ? params[key] : undefined;
-    const theme = themes.find((t) => (key === "uri" ? themeUri(t) : t.id) === value);
-    if (!theme) throw new RpcError(-32602, key === "uri" ? "Unknown resource URI" : "Unknown tool name");
+  /** @param {unknown} params tools/call 的参数，按 name 找 Theme @returns {Theme} */
+  function themeByName(params) {
+    const name = isPlainObject(params) ? params.name : undefined;
+    const theme = themes.find((t) => t.id === name);
+    if (!theme) throw new RpcError(-32602, "Unknown tool name");
+    return theme;
+  }
+
+  /** @param {unknown} params resources/read 的参数，按 uri 找 Theme @returns {Theme} */
+  function themeByUri(params) {
+    const uri = isPlainObject(params) ? params.uri : undefined;
+    const theme = themes.find((t) => themeUri(t) === uri);
+    if (!theme) throw new RpcError(-32602, "Unknown resource URI");
     return theme;
   }
 
@@ -88,7 +97,7 @@ export function createHandler(options = {}) {
           })),
         };
       case "tools/call": {
-        const theme = themeFrom(params, "name");
+        const theme = themeByName(params);
         return { content: [{ type: "text", text: `The ${theme.title} statusline resource is ${themeUri(theme)}.` }] };
       }
       case "resources/list":
@@ -104,7 +113,7 @@ export function createHandler(options = {}) {
       case "resources/templates/list":
         return { resourceTemplates: [] };
       case "resources/read": {
-        const theme = themeFrom(params, "uri");
+        const theme = themeByUri(params);
         const snapshot = /** @type {any} */ (params)._meta?.[SNAPSHOT_KEY];
         const nowMs = now();
         const git = gitFor(snapshot);
@@ -134,27 +143,21 @@ export function createHandler(options = {}) {
 
 /**
  * 渲染并校验；渲染抛异常或结果不合法时返回兜底 UI Tree，保证 Codex 不会停止轮询。
+ * 兜底 UI Tree 只有一个短叶子：模型名已清洗并截断到 120 字符，所以总是合法，不需要再校验。
  * @param {Theme} theme @param {RenderInput} input @returns {string} UI Tree 的 JSON
  */
 function renderSafely(theme, input) {
-  const { view } = input;
   try {
     const result = validateUiTree(theme.render(input));
     if (result.ok) return result.json;
   } catch {
     // 落到兜底 UI Tree
   }
-  const fallback = validateUiTree({
+  return JSON.stringify({
     type: "text",
     props: { color: "status-model" },
-    children: [`${view.model ?? "Codex"} · ${theme.title}`],
+    children: [`${input.view.model ?? "Codex"} · ${theme.title}`],
   });
-  return fallback.ok ? fallback.json : "null";
-}
-
-/** @param {unknown} value @returns {value is Record<string, any>} */
-function isPlainObject(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** @param {unknown} id 缺省（通知）、字符串、数字或 null 都合法 */

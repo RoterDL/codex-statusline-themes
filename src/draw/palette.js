@@ -1,5 +1,5 @@
 // @ts-check
-// 配色：按 Alert Level 选颜色。每个 Theme 自带一组 LevelColors，阈值统一来自 ../alert.js。
+// 配色：每个 Theme 自带一组 LevelColors，按 Alert Level 取颜色（colors[level]），阈值统一来自 ../alert.js。
 
 /**
  * @typedef {import("../../types/statusline.js").Color} Color
@@ -8,11 +8,6 @@
  */
 
 const RANK = { normal: 0, warning: 1, danger: 2 };
-
-/** @param {AlertLevel} level @param {LevelColors} colors @returns {Color} */
-export function levelColor(level, colors) {
-  return colors[level];
-}
 
 /**
  * 多个指标里最严重的 Alert Level；没有指标时为 normal。
