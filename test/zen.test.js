@@ -145,9 +145,9 @@ test("连续大量读取时，单次耗时远低于 1 秒", () => {
   assert.ok(worst < 100, `最慢一次 ${worst.toFixed(2)} ms`);
 });
 
-test("Zen 在可选字段全部缺失时用 -- 占位上下文，省略项目和限额", () => {
+test("Zen 在可选字段全部缺失时（第一轮结束之前）上下文按 0% 显示，省略项目和限额", () => {
   const text = plainText(reader("zen")({ thread: { model: { display_name: "o3" } } }));
-  assert.equal(text, "● o3 · ctx --");
+  assert.equal(text, "● o3 · ctx 0%");
 });
 
 /** @param {string} state */

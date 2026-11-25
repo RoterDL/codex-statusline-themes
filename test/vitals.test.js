@@ -87,7 +87,7 @@ test("SpO₂ 是剩余上下文 %，BP 是 5h/周用量 %", () => {
   assert.match(out[0] ?? "", / {2}SpO₂ 7% {2}BP 23\/9 {2}/);
 });
 
-test("数据缺失时 HR、SpO₂、BP 显示占位符 --；没有推理等级时只显示模型；不在仓库里时不显示分支", () => {
+test("数据缺失时 HR、BP 显示占位符 --，第一轮结束之前 SpO₂ 为 100%；没有推理等级时只显示模型；不在仓库里时不显示分支", () => {
   const { sample } = vitalsReader();
   const { out } = sample((s) => {
     s.account.rate_limits = [];
@@ -95,7 +95,7 @@ test("数据缺失时 HR、SpO₂、BP 显示占位符 --；没有推理等级�
     s.thread.model = /** @type {any} */ ({ display_name: "gpt-5.5", provider: "openai" });
   });
   assert.deepEqual(out, [
-    "♥ HR --  ⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄  SpO₂ --  BP --/--  gpt-5.5",
+    "♥ HR --  ⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄  SpO₂ 100%  BP --/--  gpt-5.5",
     "BED myproj  T+00:00:00",
   ]);
 });

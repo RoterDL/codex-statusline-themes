@@ -49,10 +49,10 @@ Codex saves your choice in `config.toml` as `status_line_provider = { server = "
 |---|---|---|---|
 | `capsule` (recommended) | Capsule | 1 | Each Segment is a capsule with a soft background color and rounded half-block ends. The capsule background changes at warning and danger. |
 | `zen` | Zen | 1 | Uses only Codex semantic colors and ANSI base colors, so it follows your Codex color theme. Warning is `yellow`, danger is `red`. |
-| `aurora` | Aurora | 1 | Truecolor gradients on the model name and the context bar. The bar goes from teal to amber to magenta as usage grows. Shows the 5h reset countdown. |
+| `aurora` | Aurora | 1 | Truecolor gradients on the model name and the context bar. The reasoning level follows the model name. The bar goes from teal to amber to magenta as usage grows. Shows the 5h reset countdown. |
 | `mission` | Mission Control | 2 | Telemetry style in amber and phosphor green: T+ session clock, state marker, `CTX`/`5H`/`WK` gauges, and a `BURN` sparkline with the token rate. |
 | `vitals` | Vitals | 2 | Patient monitor: `HR` is output tokens per second, `SpO₂` is context left, `BP` is 5h/weekly usage. Line 2 shows `BED` (project and branch) and T+. When any value reaches danger, line 2 adds `ALARM` and turns red. |
-| `quest` | Quest | 1 | Retro RPG: level from total output tokens, class from reasoning level, `HP` hearts for context left, `MP` diamonds for 5h quota left, and the repo as the current location. |
+| `quest` | Quest | 1 | Retro RPG: level from total output tokens, class from reasoning level with the reasoning level in parentheses, the model name, `HP` hearts for context left, `MP` diamonds for 5h quota left (weekly quota left when there is no 5h window), and the repo as the current location. |
 
 All Themes show the git branch, with `*` when there are uncommitted changes, or a short commit hash on a detached HEAD. Outside a git repository the branch Segment is left out.
 
@@ -68,7 +68,7 @@ These examples are plain-text output of the `preview` command, without colors. E
   ○ gpt-5.5 high · acme-app ⎇ master* · ctx 55% · 5h 37% · wk 52%
 
 ── Aurora (aurora) · Thinking (thinking) ──
-  ✦ gpt-5.5  acme-app ⎇ master*  ▰▰▰▰▰▰▱▱▱▱ 55%  5h 37% ⟳ 2h14m
+  ✦ gpt-5.5 high  acme-app ⎇ master*  ▰▰▰▰▰▰▱▱▱▱ 55%  5h 37% ⟳ 2h14m
 
 ── Mission Control (mission) · Thinking (thinking) ──
   T+00:01:00  ○ THINKING  gpt-5.5/high  /w/acme-app ⎇ master*
@@ -79,7 +79,7 @@ These examples are plain-text output of the `preview` command, without colors. E
   BED acme-app ⎇ master*  T+00:01:00
 
 ── Quest (quest) · Thinking (thinking) ──
-  ⚔ Lv.5 Mage  HP ♥♥♥♥♥♡♡♡♡♡  MP ◆◆◆◆◆◆◇◇◇◇  ⚑ acme-app@master*  ✧ thinking.  
+  ⚔ Lv.5 Mage (high)  gpt-5.5  HP ♥♥♥♥♥♡♡♡♡♡  MP ◆◆◆◆◆◆◇◇◇◇  ⚑ acme-app@master*  ✧ thinking.  
 ```
 
 Vitals when the context is nearly full (danger):

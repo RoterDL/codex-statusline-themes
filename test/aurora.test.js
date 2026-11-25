@@ -10,10 +10,10 @@ import { colorOf, fullSnapshot, leaves, plainText, reader } from "./helpers.js";
 /** @type {import("../src/git.js").GitProbe} */
 const dirtyMain = () => ({ root: "/x/myproj", branch: "main", dirty: true });
 
-test("Aurora 从左到右显示 ✦ 模型名、项目 ⎇ 分支、上下文进度条和百分比、5h % 和 ⟳ 重置倒计时", () => {
+test("Aurora 从左到右显示 ✦ 模型名和推理等级、项目 ⎇ 分支、上下文进度条和百分比、5h % 和 ⟳ 重置倒计时", () => {
   // 默认假时钟为 1000 秒，fullSnapshot 的 5h 窗口在 4600 秒重置，剩 1 小时
   const text = plainText(reader("aurora", { git: dirtyMain })(fullSnapshot()));
-  assert.equal(text, "✦ gpt-5.5  myproj ⎇ main*  ▰▰▰▰▱▱▱▱▱▱ 42%  5h 12% ⟳ 1h0m");
+  assert.equal(text, "✦ gpt-5.5 high  myproj ⎇ main*  ▰▰▰▰▱▱▱▱▱▱ 42%  5h 12% ⟳ 1h0m");
 });
 
 /** @typedef {import("../types/statusline.js").UiTree} UiTree */
@@ -35,8 +35,23 @@ function charColors(tree, index, chars) {
 /** 模型名里的字符（不含 ✦、NBSP 和 U+2060） */
 const MODEL_CHARS = /^[^✦\u00a0\u2060]$/u;
 
+/**
+ * 模型名每个字符的颜色：第 0 个 Segment 是 `✦ 模型名 推理等级`，去掉末尾推理等级的字符。
+ * @param {UiTree} tree @param {string | null} [reasoning] @returns {string[]}
+ */
+function modelColors(tree, reasoning = "high") {
+  const colors = charColors(tree, 0, MODEL_CHARS);
+  return reasoning === null ? colors : colors.slice(0, -reasoning.length);
+}
+
+test("推理等级缺失时只显示 ✦ 模型名", () => {
+  const s = /** @type {any} */ (fullSnapshot());
+  delete s.thread.model.reasoning_level;
+  assert.match(plainText(reader("aurora")(s)), /^✦ gpt-5\.5  /);
+});
+
 test("样式断言：模型名逐字渐变，至少有两种不同的 hex 颜色", () => {
-  const colors = charColors(reader("aurora")(fullSnapshot()), 0, MODEL_CHARS);
+  const colors = modelColors(reader("aurora")(fullSnapshot()));
   assert.equal(colors.length, "gpt-5.5".length);
   for (const color of colors) assert.match(color, /^#[0-9A-F]{6}$/i);
   assert.ok(new Set(colors).size >= 2, colors.join(" "));
@@ -106,7 +121,7 @@ test("Busy 时模型名的色相每秒流动一格", () => {
     let clock = 1_000_000;
     const read = reader("aurora", { now: () => clock });
     const frames = [];
-    for (let i = 0; i < 4; i++, clock += 1000) frames.push(charColors(read(withState(state)), 0, MODEL_CHARS));
+    for (let i = 0; i < 4; i++, clock += 1000) frames.push(modelColors(read(withState(state))));
     for (let i = 1; i < frames.length; i++) {
       const [prev, next] = [frames[i - 1] ?? [], frames[i] ?? []];
       assert.notDeepEqual(next, prev, `${state}：第 ${i} 秒颜色变化`);
@@ -159,7 +174,7 @@ test("超长的模型名、项目名、分支名：UI Tree 节点数在 256 以�
     assert.ok(countNodes(tree) <= 256, `节点数 ${countNodes(tree)}`);
     assert.match(plainText(tree), /^✦ gpt-5\.5-codex-gpt/);
     assert.match(plainText(tree), / 5h 12% ⟳ \d/);
-    assert.ok(new Set(charColors(tree, 0, MODEL_CHARS)).size >= 2, "合并后仍然是渐变");
+    assert.ok(new Set(modelColors(tree)).size >= 2, "合并后仍然是渐变");
   }
 });
 

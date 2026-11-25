@@ -10,9 +10,9 @@ import { colorOf, fullSnapshot, plainText, reader } from "./helpers.js";
 /** @type {import("../src/git.js").GitProbe} */
 const dirtyMain = () => ({ root: "/x/myproj", branch: "main", dirty: true });
 
-test("Quest 从左到右显示等级职业、HP 红心、MP 菱形、地点和状态", () => {
+test("Quest 从左到右显示等级、职业和括号里的推理等级、模型名、HP 红心、MP 菱形、地点和状态", () => {
   const text = plainText(reader("quest", { git: dirtyMain })(fullSnapshot()));
-  assert.equal(text, "⚔ Lv.1 Mage  HP ♥♥♥♥♥♥♡♡♡♡  MP ◆◆◆◆◆◆◆◆◆◇  ⚑ myproj@main*  ✧ ready");
+  assert.equal(text, "⚔ Lv.1 Mage (high)  gpt-5.5  HP ♥♥♥♥♥♥♡♡♡♡  MP ◆◆◆◆◆◆◆◆◆◇  ⚑ myproj@main*  ✧ ready");
 });
 
 /** @param {number | undefined} output 累计输出 token；undefined 表示没有 token 统计 */
@@ -53,7 +53,7 @@ function withReasoning(reasoning) {
   return s;
 }
 
-test("职业由推理等级决定：low/medium/high/xhigh 为 Rogue/Warrior/Mage/Archmage，其他值或缺失时为 Adventurer", () => {
+test("职业由推理等级决定：low/medium/high/xhigh 为 Rogue/Warrior/Mage/Archmage，其他值或缺失时为 Adventurer；推理等级标在职业后面的括号里", () => {
   const read = reader("quest");
   /** @type {Array<[unknown, string]>} */
   const cases = [
@@ -68,17 +68,25 @@ test("职业由推理等级决定：low/medium/high/xhigh 为 Rogue/Warrior/Mage
     [undefined, "Adventurer"],
   ];
   for (const [reasoning, job] of cases) {
-    assert.match(plainText(read(withReasoning(reasoning))), new RegExp(`^⚔ Lv\\.1 ${job}  HP`), String(reasoning));
+    // 字符串的推理等级原样放在职业后面的括号里；缺失或不是字符串时不加括号
+    const tag = typeof reasoning === "string" ? ` \\(${reasoning}\\)` : "";
+    assert.match(plainText(read(withReasoning(reasoning))), new RegExp(`^⚔ Lv\\.1 ${job}${tag}  gpt-5\\.5  HP`), String(reasoning));
   }
 });
 
-/** @param {number | null} context 上下文用量；null 表示缺失 @param {number | null} fiveHour 5h 用量；null 表示没有限额 */
-function withUsage(context, fiveHour) {
+/**
+ * @param {number | null} context 上下文用量；null 表示缺失 @param {number | null} fiveHour 5h 用量；null 表示没有 5h 窗口
+ * @param {number | null} [weekly] 周用量；null 表示没有周窗口；默认保留 fullSnapshot 的值
+ */
+function withUsage(context, fiveHour, weekly) {
   const s = /** @type {any} */ (fullSnapshot());
   if (context === null) s.thread.usage.context = {};
   else s.thread.usage.context.used_percentage = context;
-  if (fiveHour === null) s.account.rate_limits = [];
-  else s.account.rate_limits[0].primary_limit.used_percent = fiveHour;
+  const limit = s.account.rate_limits[0];
+  if (fiveHour === null) limit.primary_limit = null;
+  else limit.primary_limit.used_percent = fiveHour;
+  if (weekly === null) limit.secondary_limit = null;
+  else if (weekly !== undefined) limit.secondary_limit.used_percent = weekly;
   return s;
 }
 
@@ -102,12 +110,32 @@ test("HP 按剩余上下文、MP 按 5h 剩余额度填充 10 格；超过 100% 
   }
 });
 
-test("上下文用量或 5h 限额缺失时，HP 或 MP 显示占位符 --", () => {
+test("上下文用量缺失时 HP 显示占位符 --；5h 和周限额都缺失时 MP 显示 --", () => {
   const read = reader("quest");
   assert.equal(gaugeOf(read(withUsage(null, 12)), "HP"), "--");
   assert.equal(gaugeOf(read(withUsage(null, 12)), "MP"), "◆◆◆◆◆◆◆◆◆◇");
-  assert.equal(gaugeOf(read(withUsage(42, null)), "HP"), "♥♥♥♥♥♥♡♡♡♡");
-  assert.equal(gaugeOf(read(withUsage(42, null)), "MP"), "--");
+  assert.equal(gaugeOf(read(withUsage(42, null, null)), "HP"), "♥♥♥♥♥♥♡♡♡♡");
+  assert.equal(gaugeOf(read(withUsage(42, null, null)), "MP"), "--");
+  const s = /** @type {any} */ (fullSnapshot());
+  s.account.rate_limits = [];
+  assert.equal(gaugeOf(read(s), "MP"), "--");
+});
+
+test("新会话第一轮结束之前（上下文用量和累计 token 都缺失）HP 满血；会话中途上下文用量缺失时仍显示 --", () => {
+  const read = reader("quest");
+  const s = /** @type {any} */ (fullSnapshot());
+  s.thread.usage = { context: {} };
+  assert.equal(gaugeOf(read(s), "HP"), "♥♥♥♥♥♥♥♥♥♥");
+  assert.equal(gaugeOf(read(withUsage(null, 12)), "HP"), "--", "有累计 token 说明已经过了第一轮");
+});
+
+test("没有 5h 窗口时，MP 按周剩余额度填充，并按周用量变色", () => {
+  const read = reader("quest");
+  assert.equal(gaugeOf(read(withUsage(42, null, 30)), "MP"), "◆◆◆◆◆◆◆◇◇◇");
+  assert.equal(gaugeOf(read(withUsage(42, 12, 30)), "MP"), "◆◆◆◆◆◆◆◆◆◇", "有 5h 窗口时仍然取 5h");
+  const mp = (/** @type {number} */ weekly) => colorOf(read(withUsage(10, null, weekly)), "◇");
+  assert.notEqual(mp(79), mp(80));
+  assert.notEqual(mp(94), mp(95));
 });
 
 test("红心在上下文用量 70/90 两侧变色：normal、warning、danger 各不相同", () => {

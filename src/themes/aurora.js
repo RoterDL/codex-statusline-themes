@@ -1,5 +1,5 @@
 // @ts-check
-// Aurora：1 行，truecolor 渐变。模型名和上下文进度条逐字渐变着色。
+// Aurora：1 行，truecolor 渐变。模型名和上下文进度条逐字渐变着色，推理等级跟在模型名后面。
 import { BLOCKS, bar, filledCells } from "../draw/bar.js";
 import { formatCountdown } from "../draw/countdown.js";
 import { countNodes, gradientAt, gradientText } from "../draw/gradient.js";
@@ -38,7 +38,8 @@ export const aurora = {
 
     /** @type {{ type: "text", children: Element[] }} 模型名最后着色，见下方的节点预算 */
     const model = { type: "text", children: [] };
-    segments.push(joinWords([paint(STAR, "✦"), model]));
+    const reasoning = view.reasoning === null ? null : paint(DIM, unbreakable(view.reasoning));
+    segments.push(joinWords([paint(STAR, "✦"), model, reasoning]));
 
     const branch = git === null ? null : paint(BRANCH, unbreakable(branchLabel(git)));
     const project = view.project === null ? null : paint(PROJECT, unbreakable(view.project));

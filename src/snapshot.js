@@ -96,11 +96,12 @@ function normalize(raw, nowMs, git) {
   const usage = field(thread, "usage");
   const state = cleanText(field(field(thread, "agent"), "state"));
   const rawCwd = cleanText(field(field(thread, "workspace"), "cwd"), Infinity);
-  const contextUsed = contextPercent(field(usage, "context"));
   const { fiveHour, weekly } = limitWindows(field(field(raw, "account"), "rate_limits"), nowMs);
   const total = field(usage, "total");
   const input = count(field(total, "total_input_tokens"));
   const output = count(field(total, "output_tokens"));
+  // Codex 在第一轮结束之前不发送上下文用量和累计 token：这时上下文还没开始消耗，按 0% 处理
+  const contextUsed = contextPercent(field(usage, "context")) ?? (input === null || output === null ? 0 : null);
 
   return {
     model: cleanText(field(model, "display_name")),

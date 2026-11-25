@@ -49,10 +49,10 @@ Codex 把你的选择保存在 `config.toml` 的 `[tui]` 下：`status_line_prov
 |---|---|---|---|
 | `capsule`（推荐） | Capsule | 1 | 每个 Segment 是一颗带柔和背景色、两端用半块字符做出圆角的胶囊。warning 和 danger 时胶囊背景变色。 |
 | `zen` | Zen | 1 | 只使用 Codex 语义色和 ANSI 基础色，跟随你的 Codex 配色。warning 用 `yellow`，danger 用 `red`。 |
-| `aurora` | Aurora | 1 | 模型名和上下文进度条使用 truecolor 渐变。进度条随用量从青绿变为琥珀，再变为品红。显示 5h 重置倒计时。 |
+| `aurora` | Aurora | 1 | 模型名和上下文进度条使用 truecolor 渐变，推理等级跟在模型名后面。进度条随用量从青绿变为琥珀，再变为品红。显示 5h 重置倒计时。 |
 | `mission` | Mission Control | 2 | 琥珀色加磷光绿的航天遥测风格：T+ 会话计时、状态标记、`CTX`/`5H`/`WK` 仪表，以及 `BURN` 折线和 Token Rate。 |
 | `vitals` | Vitals | 2 | 监护仪风格：`HR` 是每秒输出 token 数，`SpO₂` 是剩余上下文，`BP` 是 5h/周限额用量。第 2 行显示 `BED`（项目和分支）和 T+。任何指标达到 danger 时，第 2 行追加 `ALARM` 并整行变红。 |
-| `quest` | Quest | 1 | 复古 RPG 风格：等级由累计输出 token 决定，职业由推理等级决定，`HP` 红心表示剩余上下文，`MP` 菱形表示 5h 剩余额度，仓库显示为当前地点。 |
+| `quest` | Quest | 1 | 复古 RPG 风格：等级由累计输出 token 决定，职业由推理等级决定，职业后面的括号里是推理等级，然后是模型名，`HP` 红心表示剩余上下文，`MP` 菱形表示 5h 剩余额度（没有 5h 窗口时表示周剩余额度），仓库显示为当前地点。 |
 
 所有 Theme 都显示 git 分支：有未提交改动时加 `*`，detached HEAD 时显示短 commit 哈希。不在 git 仓库里时不显示分支 Segment。
 
@@ -68,7 +68,7 @@ Codex 把你的选择保存在 `config.toml` 的 `[tui]` 下：`status_line_prov
   ○ gpt-5.5 high · acme-app ⎇ master* · ctx 55% · 5h 37% · wk 52%
 
 ── Aurora (aurora) · Thinking (thinking) ──
-  ✦ gpt-5.5  acme-app ⎇ master*  ▰▰▰▰▰▰▱▱▱▱ 55%  5h 37% ⟳ 2h14m
+  ✦ gpt-5.5 high  acme-app ⎇ master*  ▰▰▰▰▰▰▱▱▱▱ 55%  5h 37% ⟳ 2h14m
 
 ── Mission Control (mission) · Thinking (thinking) ──
   T+00:01:00  ○ THINKING  gpt-5.5/high  /w/acme-app ⎇ master*
@@ -79,7 +79,7 @@ Codex 把你的选择保存在 `config.toml` 的 `[tui]` 下：`status_line_prov
   BED acme-app ⎇ master*  T+00:01:00
 
 ── Quest (quest) · Thinking (thinking) ──
-  ⚔ Lv.5 Mage  HP ♥♥♥♥♥♡♡♡♡♡  MP ◆◆◆◆◆◆◇◇◇◇  ⚑ acme-app@master*  ✧ thinking.  
+  ⚔ Lv.5 Mage (high)  gpt-5.5  HP ♥♥♥♥♥♡♡♡♡♡  MP ◆◆◆◆◆◆◇◇◇◇  ⚑ acme-app@master*  ✧ thinking.  
 ```
 
 Vitals 在上下文快满（danger）时的效果：

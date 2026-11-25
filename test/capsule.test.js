@@ -109,9 +109,9 @@ test("空闲时模型胶囊显示静止圆点，不同时间的两次读取得�
   assert.deepEqual(read(withState("ready")), first);
 });
 
-test("可选字段全部缺失时，用 -- 占位上下文，省略项目和限额胶囊", () => {
+test("可选字段全部缺失时（第一轮结束之前）上下文按 0% 显示，省略项目和限额胶囊", () => {
   const text = plainText(reader("capsule")({ thread: { model: { display_name: "o3" } } }));
-  assert.equal(text, "▐● o3▌ ▐▱▱▱▱▱▱▱▱▱▱ --▌");
+  assert.equal(text, "▐● o3▌ ▐▱▱▱▱▱▱▱▱▱▱ 0%▌");
 });
 
 test("没有 git 时项目胶囊只显示项目名；只有一个限额窗口时只显示它", () => {

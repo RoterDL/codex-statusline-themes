@@ -1,1 +1,1 @@
-● gpt-5.5 · acme-app · ctx --
+● gpt-5.5 · acme-app · ctx 0%

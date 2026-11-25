@@ -1,5 +1,5 @@
 // @ts-check
-// Quest：1 行复古 RPG 风格。剩余上下文是 HP 红心，5h 剩余额度是 MP 菱形，累计输出 token 决定等级。
+// Quest：1 行复古 RPG 风格。剩余上下文是 HP 红心，5h 剩余额度是 MP 菱形（没有 5h 窗口时取周剩余额度），累计输出 token 决定等级。
 // 配色是自拟的复古调色板，不取自任何具体游戏。
 import { DIAMONDS, HEARTS, bar } from "../draw/bar.js";
 import { branchName } from "../draw/label.js";
@@ -33,20 +33,25 @@ const CLASSES = /** @type {Record<string, string>} */ ({ low: "Rogue", medium: "
 export const quest = {
   id: "quest",
   title: "Quest",
-  description: "One-line retro RPG statusline: level and class, HP hearts for context left, MP diamonds for 5h quota left.",
+  description: "One-line retro RPG statusline: level, class and reasoning, model, HP hearts for context left, MP diamonds for 5h quota left (weekly when there is no 5h window).",
   lines: 1,
   render({ view, history, git }) {
     /** @type {Element[][]} 每个 Segment 是一组行内节点 */
     const segments = [];
 
     const job = (view.reasoning !== null && Object.hasOwn(CLASSES, view.reasoning) && CLASSES[view.reasoning]) || "Adventurer";
-    segments.push([paint(GOLD, "⚔"), NBSP, paint(GOLD, `Lv.${level(view.tokens?.output ?? null)}`), NBSP, paint(INK, job)]);
+    const hero = [paint(GOLD, "⚔"), NBSP, paint(GOLD, `Lv.${level(view.tokens?.output ?? null)}`), NBSP, paint(INK, job)];
+    // 职业后面用括号标出推理等级，例如 `Archmage (xhigh)`；缺失时不加括号
+    if (view.reasoning !== null) hero.push(NBSP, paint(DIM, unbreakable(`(${view.reasoning})`)));
+    segments.push(hero);
+    segments.push([paint(INK, unbreakable(view.model ?? "--"))]);
 
     const ctx = view.context;
     segments.push(gauge("HP", ctx.leftPercent, ctx.level, HP_COLORS, HEARTS));
-    const fiveHour = view.fiveHour;
-    const mpLeft = fiveHour === null ? null : Math.max(0, 100 - fiveHour.usedPercent);
-    segments.push(gauge("MP", mpLeft, fiveHour?.level ?? "normal", MP_COLORS, DIAMONDS));
+    // 有些账号只有周限额窗口，这时 MP 改用周剩余额度
+    const quota = view.fiveHour ?? view.weekly;
+    const mpLeft = quota === null ? null : Math.max(0, 100 - quota.usedPercent);
+    segments.push(gauge("MP", mpLeft, quota?.level ?? "normal", MP_COLORS, DIAMONDS));
 
     const branch = git === null ? null : branchName(git);
     const place = [view.project, branch].filter((p) => p !== null).join("@");
