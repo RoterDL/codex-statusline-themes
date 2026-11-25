@@ -52,7 +52,8 @@ export const mission = {
       gauge("WK", view.weekly?.usedPercent ?? null, view.weekly?.level ?? "normal"),
       joinWords([
         paint(AMBER, "BURN"),
-        paint(PHOSPHOR, sparkline(history.rateSeries, SPARK_CELLS)),
+        // 只按显示出来的回合缩放，更早的快速回合不影响折线高度
+        paint(PHOSPHOR, sparkline(history.rateSeries.slice(-SPARK_CELLS), SPARK_CELLS)),
         paint(PHOSPHOR, unbreakable(formatRate(history.tokenRate))),
       ]),
     ];

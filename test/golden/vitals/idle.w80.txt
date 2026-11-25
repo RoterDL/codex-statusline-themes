@@ -1,2 +1,2 @@
-♥ HR 0  ⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄  SpO₂ 58%  BP 23/41  gpt-5.5·high
+♥ HR 30  ⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄  SpO₂ 58%  BP 23/41  gpt-5.5·high
 BED acme-app ⎇ master*  T+00:02:00

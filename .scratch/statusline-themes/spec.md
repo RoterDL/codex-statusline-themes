@@ -52,7 +52,7 @@ Codex CLI 0.171.0 起支持自定义 Statusline（实验功能 `tui_extensions_s
 30. As a Codex 用户, I want 用量超过 100% 时照实显示（例如 `112%`）, so that 我看到的是真实数据。
 31. As a Codex 用户, I want 所有 Theme 使用同一套告警阈值, so that 换 Theme 后我对风险的判断不会变。
 32. As a Codex 用户, I want 只有 agent Busy（`thinking`/`working`）时 Theme 才播放动画, so that 动画本身就能表示状态，我阅读输出时也不会被晃动分散注意力。
-33. As a Codex 用户, I want 空闲时所有动画帧冻结，而 T+、倒计时、Token Rate 这些计时数值照常更新, so that 空闲时画面不晃动，但数据仍然准确。
+33. As a Codex 用户, I want 空闲时所有动画帧冻结，而 T+、倒计时这些计时数值照常更新, so that 空闲时画面不晃动，但数据仍然准确。
 34. As a Codex 用户, I want 终端变窄时最重要的 Segment 仍然可见, so that 窄窗口下我仍然能看到模型和上下文用量。
 35. As a Codex 用户, I want 终端变窄时一个 Segment 不会从中间被折成两行, so that 胶囊、仪表这类 Segment 不会被拆散。
 36. As a Codex 用户, I want Statusline 里不出现 emoji，只用单宽 Unicode 符号, so that 各种终端里都不会错位。
@@ -140,12 +140,12 @@ Codex CLI 0.171.0 起支持自定义 Statusline（实验功能 `tui_extensions_s
    - 5h 和周限额用量：≥ 80 为 warning，≥ 95 为 danger。
    - 超过 100 的值照实显示，按 danger 处理。
    - 所有 Theme 共用这套阈值，不提供配置项。
-5. **会话历史存储**：只存在内存里，按 `thread.id` 分开记录。每次读取记录一个样本：时间和累计 token。由样本推导出：
+5. **会话历史存储**：只存在内存里，按 `thread.id` 分开记录。每次读取记录时间、是否 Busy 和累计输出 token，由此推导出：
    - **T+ 计时**：从 Provider 第一次看到这个会话开始计算。Snapshot 里没有会话开始时间，所以重启 Provider 后计时会归零。
-   - **Token Rate**：最近 60 秒内累计输出 token 的实际增量，单位是每分钟，不做外推。会话还不满 60 秒时，取到目前为止的增量，例如 30 秒内输出 60 个 token，显示 `60/min`。样本少于 2 个时为"无"。Mission Control 显示为 `/min`，Vitals 的 `HR` 换算成每秒的整数值。两个 Theme 用的是同一个指标。
-   - **Token Rate 历史序列**：供迷你折线使用。
-   - **动画帧号**：Busy 时按秒递增；非 Busy 时冻结为静止帧。冻结的只是动画帧，T+、倒计时、Token Rate 这些计时数值在空闲时照常随时钟更新。
-   - 每个会话的样本数有上限；超过一定数量的会话后，淘汰最久未访问的会话，防止内存持续增长。
+   - **Token Rate**：按 Turn 计算，等于这个回合输出 token 增量除以这个回合 Busy 时长，单位是每分钟。Turn 从进入 Busy 的读取开始，到第一次非 Busy 的读取结束；不足 1 秒按 1 秒算。基线是 Turn 开始时最近一次已知的累计输出；还没有任何 token 统计时基线为 0，所以新会话的第一个回合也计入。例如新会话第一个回合 Busy 60 秒、输出 120 个 token，回合结束后显示 `120/min`。累计输出超过基线时才更新，否则保持上一个值：Turn 之间、以及下一个回合 usage 更新之前，都显示上一个回合的值。Turn 结束后才到达的 usage 仍计入这个 Turn，按 Turn 结束时的时长计算。还没有输出过 token 的 Turn 时为"无"。Mission Control 显示为 `/min`，Vitals 的 `HR` 换算成每秒的整数值。两个 Theme 用的是同一个指标。
+   - **Token Rate 历史序列**：每个 Turn 一个值，供迷你折线使用。同一个 Turn 里 usage 多次更新时，只更新这一格。
+   - **动画帧号**：Busy 时按秒递增；非 Busy 时冻结为静止帧。冻结的只是动画帧，T+、倒计时这些计时数值在空闲时照常随时钟更新。
+   - 每个会话的 Token Rate 历史序列有长度上限；超过一定数量的会话后，淘汰最久未访问的会话，防止内存持续增长。
 6. **git 探测**：输入 cwd，输出仓库根目录、分支名（detached HEAD 时为短哈希）、是否有未提交改动；不在仓库里时输出"无"。
    - 用尽量少的 `git` 子进程调用拿到结果。**整次探测共用 300 ms 预算**，不论调用几次 `git`，从开始到返回都不超过 300 ms。超时或出错时视为"无"。
    - 按 cwd 缓存约 5 秒，缓存过期判断使用注入的时钟。
@@ -185,7 +185,7 @@ Codex CLI 0.171.0 起支持自定义 Statusline（实验功能 `tui_extensions_s
 | **Capsule** `capsule`（推荐） | 1 | 柔和的固定 hex 配色 | 模型·推理等级、项目 ⎇ 分支（有改动时加 `*`）、上下文进度条 `▰▱` 和百分比、`5h` % · `wk` % | 对应胶囊的背景改为警告色或危险色 | 模型胶囊里显示盲文转圈动画，空闲时显示静止圆点 |
 | **Zen** `zen` | 1 | 只用 `status-*` 语义色和 ANSI 基础色，不用 hex | 状态圆点、模型 推理等级、项目 ⎇ 分支、`ctx` %、`5h` %、`wk` %，用 `·` 分隔 | warning 用 `yellow`，danger 用 `red` | 圆点在 `●`/`○` 之间呼吸 |
 | **Aurora** `aurora` | 1 | truecolor 渐变 | `✦` 加逐字渐变的模型名、项目 ⎇ 分支、渐变的上下文进度条和百分比、`5h` % 加 `⟳` 重置倒计时 | 进度条从青绿过渡到琥珀，再到品红；告警时百分比数字改为警告色或危险色 | 色相每秒流动一格 |
-| **Mission Control** `mission` | 2 | 琥珀色加磷光绿 | 第 1 行：T+ 计时、`◉ <STATE>` 状态标记、模型/推理等级、路径 ⎇ 分支。第 2 行：`CTX`、`5H`（加重置倒计时）、`WK` 三个 `▕█░▏` 仪表，`BURN` 折线和 Token Rate | 对应仪表改为警告色或危险色 | 状态标记闪烁；折线每秒更新 |
+| **Mission Control** `mission` | 2 | 琥珀色加磷光绿 | 第 1 行：T+ 计时、`◉ <STATE>` 状态标记、模型/推理等级、路径 ⎇ 分支。第 2 行：`CTX`、`5H`（加重置倒计时）、`WK` 三个 `▕█░▏` 仪表，`BURN` 折线和 Token Rate | 对应仪表改为警告色或危险色 | 状态标记闪烁；折线每个 Turn 一格 |
 | **Vitals** `vitals` | 2（第 2 行始终显示，报警信息只在报警时追加） | 监护仪风格，黑底绿字 | 第 1 行：`♥ HR`（每秒 token 数）、盲文心电波形、`SpO₂`（剩余上下文 %）、`BP`（5h/周用量 %）、模型·推理等级。第 2 行：`BED` 项目 ⎇ 分支、T+ 计时，报警时再追加报警信息 | 有任何指标达到 danger 时，第 2 行追加 `ALARM` 和对应指标，并整行变红 | 心电波形滚动；空闲时为平线 |
 | **Quest** `quest` | 1 | 复古 RPG 配色，不使用任何具体游戏的 IP | `⚔ Lv.N <职业>`、`HP` 10 颗红心（剩余上下文）、`MP` 10 颗菱形（5h 剩余额度）、`⚑ 项目@分支`、状态 | 红心和菱形在警告或危险时变色 | 状态文字后的省略号逐帧变化 |
 
@@ -208,7 +208,7 @@ Codex CLI 0.171.0 起支持自定义 Statusline（实验功能 `tui_extensions_s
   - 校验器契约：独立的正反例，每个例子写明预期结果。至少包括：`null` 根节点和 `null` 子节点（合法）；`gap` 等于 2^53−1（合法）和 2^53（非法）；8 KiB 和 9 KiB 的 https 地址；带控制字符的 href；含 `\n`、`\t` 的叶子（合法）和含其他控制字符的叶子（非法）；用中文文本卡住 16 KiB 叶子文本上限的字节边界，确认按 UTF-8 字节数计算，而不是按 JS `length`。
   - Alert Level 的边界值：69/70/89/90（上下文用量）、79/80/94/95（限额用量）、112。
   - 限额窗口识别：按 `window_minutes` 区分，以及 `window_minutes` 缺失时的回退规则。
-  - 会话历史：通过第一个显示这些数据的 Theme（Mission Control）观察。T+ 随假时钟增长；Token Rate 的例子是 30 秒内输出 60 个 token 时显示 `60/min`；不同 `thread.id` 互相隔离；被淘汰的会话再次出现时 T+ 从头开始。
+  - 会话历史：通过第一个显示这些数据的 Theme（Mission Control）观察。T+ 随假时钟增长；Token Rate 的例子是新会话第一个回合 Busy 60 秒、输出 120 个 token 时，回合结束后显示 `120/min`；不同 `thread.id` 互相隔离；被淘汰的会话再次出现时 T+ 从头开始。
   - 空闲语义：同一个非 Busy 的 Snapshot，推进假时钟后再读一次，动画帧不变（例如 Zen 的圆点、Aurora 的色相），计时数值随时钟变化（例如 Aurora 的倒计时减少、Mission Control 的 T+ 增加）。没有计时 Segment 的 Theme（例如 Zen），空闲时两次读取得到完全相同的 UI Tree。
   - 代表性样式断言：直接检查 `resources/read` 返回的 UI Tree 上的样式。例如 Capsule 在阈值两侧的胶囊 `background` 不同；Aurora 的渐变里至少有两种不同颜色；Vitals 只有在 danger 时才出现 `ALARM`，并且是红色。
   - git：测试中创建真实的临时仓库，覆盖干净仓库、有未提交改动、detached HEAD、非 git 目录、目录不存在。缓存：5 秒内修改仓库，结果不变；推进假时钟超过 5 秒后，结果更新。慢 git：在 `PATH` 最前面放一个会 sleep 的假 `git` 可执行文件，确认缓存未命中时，读取仍在预算内返回不带分支的合法 UI Tree。
@@ -242,7 +242,7 @@ Codex CLI 0.171.0 起支持自定义 Statusline（实验功能 `tui_extensions_s
 - 仓库里的 `statusline.d.ts` 副本来自 openai/codex（Apache-2.0），需要在仓库里保留来源和许可证说明。
 - Codex 失焦时会把 Statusline 整体变暗，链接也会失效。这是 Codex 的行为，Theme 不需要处理。
 - 一个 Provider 进程可能同时服务多个会话，所以历史数据必须按 `thread.id` 隔离。
-- `usage.total` 的更新频率（是流式更新还是每轮结束才更新）还没有确认。如果每轮结束才更新，Token Rate 和折线会呈阶梯状，实现时要在真实 Codex 里观察确认。
+- 12 号工单在真实 Codex 0.172.0 里确认：`usage.total` 每个回合结束才更新，不是流式更新。所以 13 号工单把 Token Rate 改为按 Turn 计算：Busy 期间数值不变，回合结束时更新。
 - `♥`、`◆`、`●` 等字符属于 East Asian Ambiguous 宽度。我们按单宽处理；如果用户的终端把这类字符设为双宽（某些中文环境会这样），可能出现错位，需要在 README 里说明。
 - preview 渲染器里语义色和主题色的映射只是近似效果，以真实 Codex 为准。布局部分则是忠实移植，Codex 升级后要和上游的渲染算法重新比对。
 - 0.171.0 起，`tui_extensions_statusline` 就已经以 "Custom status line" 的名字出现在 `/experimental` 里。本机 Codex 版本是 0.172.0。

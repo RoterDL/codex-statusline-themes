@@ -53,7 +53,7 @@ test("会话历史：T+ 随假时钟增长", () => {
   assert.equal(tplus(), "T+03:42:17");
 });
 
-test("第 2 行是 CTX、5H（加重置倒计时 ⟳）、WK 三个仪表和 BURN；样本不足时 Token Rate 为 --", () => {
+test("第 2 行是 CTX、5H（加重置倒计时 ⟳）、WK 三个仪表和 BURN；还没有回合时 Token Rate 为 --", () => {
   const out = lines(reader("mission", { git: dirtyMain })(fullSnapshot()));
   assert.equal(out[1], "CTX ▕██░░░▏ 42%  5H ▕█░░░░▏ 12% ⟳1h0m  WK ▕██░░░▏ 30%  BURN ▁▁▁▁▁▁ --");
 });
@@ -75,107 +75,119 @@ function missionReader(start = 1_000_000) {
     const [line1 = "", line2 = ""] = lines(read(s));
     return { tplus: line1.split(" ")[0], burn: line2.slice(line2.indexOf("BURN")) };
   };
-  return { clock, sample };
+  /**
+   * 一个回合：进入 Busy 时读取一次，过 seconds 秒后回合结束，usage 在结束的那次读取里从 from 更新为 to。
+   * @param {number} seconds @param {number} from 回合开始时的累计输出 token @param {number} to 回合结束时的累计输出 token
+   */
+  const turn = (seconds, from, to) => {
+    sample({ output: from, state: "working" });
+    clock.now += seconds * 1000;
+    return sample({ output: to, state: "ready" });
+  };
+  return { clock, sample, turn };
 }
 
-test("会话历史：30 秒内输出 60 个 token 时显示 60/min；样本只有 1 个时为 --", () => {
+test("Token Rate 按回合计算：新会话第一个回合期间没有 token 统计，回合结束时 Busy 60 秒输出 120 个 token，显示 120/min", () => {
   const { clock, sample } = missionReader();
-  assert.match(sample({ output: 500 }).burn, / --$/);
+  assert.match(sample({ output: null, state: "thinking" }).burn, / --$/);
   clock.now += 30_000;
-  assert.match(sample({ output: 560 }).burn, / 60\/min$/);
+  assert.match(sample({ output: null, state: "working" }).burn, / --$/, "回合进行中还没有数据");
+  clock.now += 30_000;
+  assert.match(sample({ output: 120, state: "ready" }).burn, / 120\/min$/);
 });
 
-test("会话历史：没有 token 统计的读取不算 Token Rate 的样本", () => {
+test("回合结束后 usage 才更新时，回合时长仍算到回合结束；之后空闲时的增长不计入", () => {
   const { clock, sample } = missionReader();
-  sample({ output: 500 });
-  clock.now += 5_000;
-  assert.match(sample({ output: null }).burn, / --$/);
+  sample({ output: 500, state: "working" });
+  clock.now += 30_000;
+  assert.match(sample({ output: 500, state: "ready" }).burn, / --$/, "回合结束时 usage 还没更新");
+  clock.now += 3_000;
+  assert.match(sample({ output: 560, state: "ready" }).burn, / 120\/min$/, "30 秒 60 个 token，不算回合结束后的 3 秒");
+  clock.now += 60_000;
+  assert.match(sample({ output: 600, state: "ready" }).burn, / 120\/min$/);
 });
 
-test("Token Rate：只计最近 60 秒内的增量，更早的增长不计入，也不按窗口外推", () => {
-  const { clock, sample } = missionReader();
-  /** @type {Array<[number, number]>} 距开始的秒数、累计输出 token */
-  const reads = [[0, 500], [30, 560], [60, 700], [90, 800]];
-  let burn = "";
-  for (const [at, output] of reads) {
-    clock.now = 1_000_000 + at * 1000;
-    burn = sample({ output }).burn;
-  }
-  assert.match(burn, / 240\/min$/, "窗口 [30 s, 90 s]：800 − 560");
+test("Provider 第一次看到会话时已有累计输出（例如恢复的会话）：基线是这个值，不是 0", () => {
+  const { sample, turn } = missionReader();
+  assert.match(sample({ output: 18_000, state: "ready" }).burn, / --$/, "还没有回合");
+  assert.match(turn(60, 18_000, 18_060).burn, / 60\/min$/);
+  assert.match(missionReader().turn(60, 18_000, 18_060).burn, / 60\/min$/, "第一次读取就是 Busy");
 });
 
-test("Token Rate：读取间隔和窗口边界不对齐时，基线取窗口起点之前最近的样本，稳定输出时按每分钟算出实际速率", () => {
-  const { clock, sample } = missionReader();
-  // 每 25 秒读一次，每秒稳定输出 4 个 token，即 240/min
-  let burn = "";
-  for (let at = 0; at <= 100; at += 25) {
-    clock.now = 1_000_000 + at * 1000;
-    burn = sample({ output: at * 4 }).burn;
-  }
-  assert.match(burn, / 240\/min$/);
-});
-
-test("Token Rate：空闲后照常随时钟更新，60 秒内没有新 token 时降到 0/min", () => {
-  const { clock, sample } = missionReader();
-  // 前 10 秒每秒输出 10 个 token，之后空闲，累计值停在 600；每秒读一次
-  let burn = "";
-  for (let at = 0; at <= 70; at++) {
-    clock.now = 1_000_000 + at * 1000;
-    const busy = at <= 10;
-    burn = sample({ output: 500 + Math.min(at, 10) * 10, state: busy ? "working" : "ready" }).burn;
-    if (at === 69) assert.match(burn, / 10\/min$/, "窗口 [9 s, 69 s] 里还有最后 1 秒的 10 个 token");
-  }
-  assert.match(burn, / 0\/min$/, "窗口 [10 s, 70 s] 内没有增长");
-});
-
-test("会话历史：长时间每秒读取后，Token Rate 仍按 60 秒窗口计算", () => {
-  const { clock, sample } = missionReader();
-  let burn = sample({ output: 0 }).burn;
-  for (let i = 1; i <= 2_000; i++) {
+test("Token Rate 在回合之间保持：空闲多久都显示上一个回合的值，下一个回合进行中 usage 还没更新时也不变", () => {
+  const { clock, sample, turn } = missionReader();
+  assert.match(turn(4, 500, 540).burn, / 600\/min$/, "4 秒输出 40 个 token");
+  for (let i = 0; i < 120; i++) {
     clock.now += 1000;
-    burn = sample({ output: i * 3 }).burn;
+    assert.match(sample({ output: 540, state: "ready" }).burn, / 600\/min$/, `空闲第 ${i + 1} 秒`);
   }
-  assert.match(burn, / 180\/min$/, "60 秒 × 每秒 3 个 token");
+  for (let i = 0; i < 30; i++) {
+    clock.now += 1000;
+    assert.match(sample({ output: 540, state: "thinking" }).burn, / 600\/min$/, `下一个回合第 ${i + 1} 秒`);
+  }
+});
+
+test("Token Rate 和回合时长有关：同样输出 40 个 token，4 秒的回合比 50 秒的回合快", () => {
+  assert.match(missionReader().turn(4, 500, 540).burn, / 600\/min$/);
+  assert.match(missionReader().turn(50, 500, 540).burn, / 48\/min$/);
+});
+
+test("BURN 折线每格一个回合，最新的回合在最右侧；回合之间的读取不改变折线", () => {
+  const { clock, sample, turn } = missionReader();
+  /** @param {{ burn: string }} r */
+  const spark = (r) => r.burn.split(" ")[1];
+  assert.equal(spark(sample({ output: 500 })), "▁▁▁▁▁▁", "还没有回合");
+  assert.equal(spark(turn(60, 500, 560)), "▁▁▁▁▁█", "60/min");
+  clock.now += 5_000;
+  assert.equal(spark(sample({ output: 560, state: "ready" })), "▁▁▁▁▁█");
+  assert.equal(spark(turn(60, 560, 680)), "▁▁▁▁▅█", "120/min");
+  assert.equal(spark(turn(60, 680, 710)), "▁▁▁▅█▃", "30/min");
+});
+
+test("BURN 折线只按显示出来的 6 个回合缩放，更早的快速回合不会把后面的回合压平", () => {
+  const { turn } = missionReader();
+  let output = 500;
+  let burn = turn(1, output, (output += 100)).burn;
+  assert.match(burn, / 6\.0k\/min$/);
+  for (const delta of [60, 80, 100, 120, 140, 160]) burn = turn(60, output, (output += delta)).burn;
+  assert.equal(burn, "BURN ▄▅▅▆▇█ 160/min");
+});
+
+test("一个回合里 usage 多次更新时，Token Rate 是这个回合到目前为止的平均速率，折线只占一格", () => {
+  const { clock, sample } = missionReader();
+  sample({ output: 500, state: "working" });
+  clock.now += 10_000;
+  assert.equal(sample({ output: 600, state: "working" }).burn, "BURN ▁▁▁▁▁█ 600/min", "10 秒 100 个 token");
+  clock.now += 10_000;
+  assert.equal(sample({ output: 800, state: "working" }).burn, "BURN ▁▁▁▁▁█ 900/min", "20 秒 300 个 token");
+  clock.now += 10_000;
+  assert.equal(sample({ output: 800, state: "ready" }).burn, "BURN ▁▁▁▁▁█ 600/min", "回合结束：30 秒 300 个 token");
+  clock.now += 10_000;
+  assert.equal(sample({ output: 800, state: "ready" }).burn, "BURN ▁▁▁▁▁█ 600/min");
 });
 
 test("Token Rate 小于 1000 时显示整数，不小于 1000 时显示为 1.2k/min", () => {
   /** @type {Array<[number, RegExp]>} */
   const cases = [[999, / 999\/min$/], [1_000, / 1\.0k\/min$/], [1_234, / 1\.2k\/min$/], [12_345, / 12\.3k\/min$/]];
   for (const [delta, expected] of cases) {
-    const { clock, sample } = missionReader();
-    sample({ output: 500 });
-    clock.now += 30_000;
-    assert.match(sample({ output: 500 + delta }).burn, expected);
+    const { turn } = missionReader();
+    assert.match(turn(60, 500, 500 + delta).burn, expected);
   }
-});
-
-test("BURN 折线随 Token Rate 历史序列变化，最新的值在最右侧", () => {
-  const { clock, sample } = missionReader();
-  sample({ output: 0 });
-  /** @type {string[]} */
-  const sparks = [];
-  for (const output of [10, 20, 400, 410]) {
-    clock.now += 1_000;
-    sparks.push(sample({ output }).burn.split(" ")[1] ?? "");
-  }
-  for (const spark of sparks) assert.match(spark, /^[▁▂▃▄▅▆▇█]{6}$/);
-  assert.equal(sparks[2]?.at(-1), "█", "到目前为止最大的值画满格");
-  assert.notEqual(sparks[2], sparks[1]);
 });
 
 test("会话历史：两个 thread.id 交替读取时，T+ 和 Token Rate 互不影响", () => {
   const { clock, sample } = missionReader();
-  sample({ thread: "a", output: 500 });
+  sample({ thread: "a", output: 500, state: "working" });
   clock.now += 10_000;
-  sample({ thread: "b", output: 0 });
+  sample({ thread: "b", output: 0, state: "working" });
   clock.now += 20_000;
-  const a = sample({ thread: "a", output: 560 });
+  const a = sample({ thread: "a", output: 560, state: "ready" });
   assert.equal(a.tplus, "T+00:00:30");
-  assert.match(a.burn, / 60\/min$/);
+  assert.match(a.burn, / 120\/min$/, "a 的回合 30 秒输出 60 个 token");
   clock.now += 10_000;
-  const b = sample({ thread: "b", output: 1_000 });
+  const b = sample({ thread: "b", output: 1_000, state: "ready" });
   assert.equal(b.tplus, "T+00:00:30");
-  assert.match(b.burn, / 1\.0k\/min$/);
+  assert.match(b.burn, / 2\.0k\/min$/, "b 的回合 30 秒输出 1000 个 token");
 });
 
 test("会话历史：会话数超过上限后，被淘汰的会话再次出现时 T+ 从头开始", () => {

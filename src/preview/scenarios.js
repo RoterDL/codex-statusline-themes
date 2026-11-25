@@ -74,6 +74,16 @@ function snapshot(o) {
   };
 }
 
+/**
+ * 按"距开始的秒数、agent 状态、累计输出 token"的列表生成帧，其余字段每帧相同。
+ * @param {Omit<Parameters<typeof snapshot>[0], "state" | "output">} fixed
+ * @param {ReadonlyArray<readonly [number, string, number]>} steps
+ * @returns {Frame[]}
+ */
+function turnFrames(fixed, steps) {
+  return steps.map(([at, state, output]) => ({ at, snapshot: snapshot({ ...fixed, state, output }) }));
+}
+
 /** 只有必填字段：没有限额、推理等级、token 统计、费用、审批和权限 */
 const MINIMAL_SNAPSHOT = {
   account: { rate_limits: [] },
@@ -101,51 +111,40 @@ export const SCENARIOS = [
     id: "idle",
     git: ACME_GIT,
     title: "Idle",
-    frames: [0, 60, 120].map((at) => ({
-      at,
-      snapshot: snapshot({ thread: "preview-idle", state: "ready", contextPercent: 42, fiveHour: 23, weekly: 41, output: 18_400 }),
-    })),
+    // 三个已完成的回合（900、600、1800/min），之后空闲；Token Rate 保持最后一个回合的值
+    frames: turnFrames({ thread: "preview-idle", contextPercent: 42, fiveHour: 23, weekly: 41 }, [
+      [0, "working", 17_200], [20, "ready", 17_500], [30, "working", 17_500], [60, "ready", 17_800],
+      [70, "working", 17_800], [90, "ready", 18_400], [120, "ready", 18_400],
+    ]),
   },
   {
     id: "thinking",
     git: ACME_GIT,
     title: "Thinking",
-    frames: [0, 10, 20, 30, 40, 50, 60].map((at, i) => ({
-      at,
-      snapshot: snapshot({
-        thread: "preview-thinking",
-        state: "thinking",
-        contextPercent: 55,
-        fiveHour: 37,
-        weekly: 52,
-        output: 21_000 + [0, 120, 380, 520, 900, 1_150, 1_260][i],
-      }),
-    })),
+    // 两个已完成的回合（1200、800/min），第三个回合进行中，usage 还没更新
+    frames: turnFrames({ thread: "preview-thinking", contextPercent: 55, fiveHour: 37, weekly: 52 }, [
+      [0, "working", 21_000], [15, "ready", 21_300], [20, "working", 21_300], [35, "ready", 21_500],
+      [40, "thinking", 21_500], [50, "thinking", 21_500], [60, "thinking", 21_500],
+    ]),
   },
   {
     id: "context-danger",
     git: ACME_GIT,
     title: "Working, context nearly full",
-    frames: [0, 30, 60].map((at, i) => ({
-      at,
-      snapshot: snapshot({
-        thread: "preview-context-danger",
-        state: "working",
-        contextPercent: [91, 92, 93][i],
-        fiveHour: 61,
-        weekly: 48,
-        output: 96_000 + i * 1_400,
-      }),
-    })),
+    // 两个已完成的回合（2100、2820/min），第三个回合进行中
+    frames: turnFrames({ thread: "preview-context-danger", contextPercent: 93, fiveHour: 61, weekly: 48 }, [
+      [0, "working", 96_000], [20, "ready", 96_700], [25, "working", 96_700], [45, "ready", 97_640],
+      [50, "working", 97_640], [60, "working", 97_640],
+    ]),
   },
   {
     id: "limit-exceeded",
     git: ACME_GIT,
     title: "Rate limits exceeded",
-    frames: [0, 30].map((at) => ({
-      at,
-      snapshot: snapshot({ thread: "preview-limit-exceeded", state: "ready", contextPercent: 37, fiveHour: 112, weekly: 101, output: 64_000 }),
-    })),
+    // 一个已完成的回合（1800/min），之后空闲
+    frames: turnFrames({ thread: "preview-limit-exceeded", contextPercent: 37, fiveHour: 112, weekly: 101 }, [
+      [0, "working", 63_400], [20, "ready", 64_000], [30, "ready", 64_000],
+    ]),
   },
   {
     id: "minimal",

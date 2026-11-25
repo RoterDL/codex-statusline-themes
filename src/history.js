@@ -1,5 +1,5 @@
 // @ts-check
-// 会话历史存储：只存在内存里，按 thread.id 分开记录。每次读取记录一个样本，并推导出 Theme 用的派生值。
+// 会话历史存储：只存在内存里，按 thread.id 分开记录。每次读取记录是否 Busy 和累计输出 token，并推导出 Theme 用的派生值。
 
 /** @typedef {import("./snapshot.js").View} View */
 
@@ -11,20 +11,25 @@
  *   frame: number,
  * }} History 会话历史派生值
  *   elapsedMs：T+，从 Provider 第一次看到这个会话开始的毫秒数；
- *   tokenRate：Token Rate，最近 60 秒内累计输出 token 的实际增量（每分钟，不外推），样本不足时为 null；
- *   rateSeries：Token Rate 历史序列，每次读取时的 Token Rate，从旧到新，不含 null，最多 MAX_SERIES 个；
+ *   tokenRate：Token Rate，最近一个有输出的回合的每分钟输出 token 数，还没有这样的回合时为 null；
+ *   rateSeries：Token Rate 历史序列，每个有输出的回合一个值，从旧到新，最多 MAX_SERIES 个；
  *   frame：动画帧号，Busy 时按秒递增，非 Busy 时冻结
  */
 
 /**
- * @typedef {{ atMs: number, output: number }} Sample 一次读取时的累计输出 token
- * @typedef {{ firstSeenMs: number, frame: number, samples: Sample[], rates: number[] }} Session
+ * @typedef {{ startMs: number, endMs: number | null, base: number, counted: boolean }} Turn
+ *   一个回合：从进入 Busy 的读取开始，到第一次非 Busy 的读取结束（endMs，进行中为 null）；
+ *   base 是回合开始时最近一次已知的累计输出 token；counted 表示这个回合已经在历史序列里占了一格
+ * @typedef {{
+ *   firstSeenMs: number, frame: number, busy: boolean, output: number | null,
+ *   turn: Turn | null, rates: number[],
+ * }} Session
  */
 
-/** Token Rate 的窗口长度 */
-const RATE_WINDOW_MS = 60_000;
-/** 每个会话保留的样本数上限。Codex 每秒读取一次，120 个样本足够覆盖 60 秒窗口 */
-const MAX_SAMPLES = 120;
+/** 每分钟的毫秒数 */
+const MINUTE_MS = 60_000;
+/** 回合时长的下限：Codex 每秒读取一次，不足 1 秒的回合按 1 秒算 */
+const MIN_TURN_MS = 1000;
 /** Token Rate 历史序列的长度上限 */
 const MAX_SERIES = 120;
 /** 会话数上限，超过后淘汰最久未访问的会话 */
@@ -43,38 +48,44 @@ export function createHistory() {
     record(view, nowMs) {
       const key = view.threadId ?? "";
       // Map 按插入顺序迭代：每次访问都移到末尾，第一个键就是最久未访问的会话
-      const session = sessions.get(key) ?? { firstSeenMs: nowMs, frame: 0, samples: [], rates: [] };
+      const session = sessions.get(key) ?? { firstSeenMs: nowMs, frame: 0, busy: false, output: null, turn: null, rates: [] };
       sessions.delete(key);
       sessions.set(key, session);
       if (sessions.size > MAX_SESSIONS) sessions.delete(/** @type {string} */ (sessions.keys().next().value));
-      // 没有 token 统计的读取只参与 T+ 和动画，不算 Token Rate 的样本
-      if (view.tokens !== null) pushCapped(session.samples, { atMs: nowMs, output: view.tokens.output }, MAX_SAMPLES);
-      const rate = tokenRate(session.samples, nowMs);
-      if (rate !== null) pushCapped(session.rates, rate, MAX_SERIES);
+
+      const output = view.tokens?.output ?? null;
+      // 还没有任何 token 统计时基线为 0：Codex 的 usage 每个回合结束才更新，新会话的第一个回合期间没有数据
+      if (view.busy && !session.busy) session.turn = { startMs: nowMs, endMs: null, base: output ?? session.output ?? 0, counted: false };
+      if (!view.busy && session.busy && session.turn) session.turn.endMs = nowMs;
+      session.busy = view.busy;
+      if (output !== null) {
+        recordOutput(session, output, nowMs);
+        session.output = output;
+      }
 
       const elapsedMs = Math.max(0, nowMs - session.firstSeenMs);
       // 帧号取会话开始后的整秒数；空闲时保留最后一个 Busy 帧
       if (view.busy) session.frame = Math.floor(elapsedMs / 1000);
-      return { elapsedMs, tokenRate: rate, rateSeries: session.rates.slice(), frame: session.frame };
+      return { elapsedMs, tokenRate: session.rates.at(-1) ?? null, rateSeries: session.rates.slice(), frame: session.frame };
     },
   };
 }
 
 /**
- * 基线取窗口起点（now − 60 秒）或之前最近的样本；没有这样的样本时（会话不满 60 秒）取第一个样本，
- * 得到的是"到目前为止的增量"。增量按基线到最新样本的实际时长换算成每分钟，时长不足 60 秒时按 60 秒算，
- * 也就是不做外推；读取间隔和窗口边界不对齐时，时长略超过 60 秒，结果仍是每分钟的实际速率。
- * @param {readonly Sample[]} samples 按时间从旧到新 @param {number} nowMs
- * @returns {number | null}
+ * 累计输出超过回合基线时，按"这个回合的输出增量 ÷ 这个回合的 Busy 时长"更新 Token Rate；否则保持上一个值。
+ * 同一回合多次更新时替换历史序列的最后一格，每个回合只占一格。
+ * 回合结束后才到达的 token 仍计入这个回合，计入后回合关闭，之后空闲时的增长不再计入。
+ * @param {Session} session @param {number} output 累计输出 token @param {number} nowMs
  */
-function tokenRate(samples, nowMs) {
-  let base = samples[0];
-  for (const s of samples) if (s.atMs <= nowMs - RATE_WINDOW_MS) base = s;
-  const last = samples[samples.length - 1];
-  if (!base || !last || base === last) return null;
-  // 累计值变小（例如计数被重置）时按 0 处理
-  const increase = Math.max(0, last.output - base.output);
-  return (increase * RATE_WINDOW_MS) / Math.max(RATE_WINDOW_MS, last.atMs - base.atMs);
+function recordOutput(session, output, nowMs) {
+  const turn = session.turn;
+  if (turn === null || output <= turn.base) return;
+  const durationMs = Math.max(MIN_TURN_MS, (turn.endMs ?? nowMs) - turn.startMs);
+  const rate = ((output - turn.base) * MINUTE_MS) / durationMs;
+  if (turn.counted) session.rates[session.rates.length - 1] = rate;
+  else pushCapped(session.rates, rate, MAX_SERIES);
+  turn.counted = true;
+  if (turn.endMs !== null) session.turn = null;
 }
 
 /**

@@ -72,10 +72,10 @@ These examples are plain-text output of the `preview` command, without colors. E
 
 ── Mission Control (mission) · Thinking (thinking) ──
   T+00:01:00  ○ THINKING  gpt-5.5/high  /w/acme-app ⎇ master*
-  CTX ▕███░░▏ 55%  5H ▕██░░░▏ 37% ⟳2h14m  WK ▕███░░▏ 52%  BURN ▂▃▄▆▇█ 1.3k/min
+  CTX ▕███░░▏ 55%  5H ▕██░░░▏ 37% ⟳2h14m  WK ▕███░░▏ 52%  BURN ▁▁▁▁█▆ 800/min
 
 ── Vitals (vitals) · Thinking (thinking) ──
-  ♥ HR 21  ⠄⠂⠄⠄⡀⠁⡀⠄⠄⠂  SpO₂ 45%  BP 37/52  gpt-5.5·high
+  ♥ HR 13  ⠄⠂⠄⠄⡀⠁⡀⠄⠄⠂  SpO₂ 45%  BP 37/52  gpt-5.5·high
   BED acme-app ⎇ master*  T+00:01:00
 
 ── Quest (quest) · Thinking (thinking) ──
@@ -132,7 +132,8 @@ A value above 100% is shown as it is (for example `112%`) and counts as danger.
 ## Animation
 
 - Themes animate only while the agent is Busy (`thinking` or `working`). The animation advances one frame per second.
-- When the agent is not Busy, only the animation frames stop. Timer values still update with the clock: the T+ session clock, the reset countdowns and the token rate.
+- When the agent is not Busy, only the animation frames stop. Timer values still update with the clock: the T+ session clock and the reset countdowns.
+- The token rate (`BURN` in Mission Control, `HR` in Vitals) is measured per turn: the output tokens of a turn divided by the time the agent was Busy in that turn. Codex updates token usage only when a turn ends, so the value changes when a turn ends and stays the same until the next turn ends. Each bar of the `BURN` sparkline is one turn.
 - The T+ clock starts when the Provider first sees the session. Codex does not send a session start time, so the clock restarts at zero when the Provider process restarts.
 
 ## Troubleshooting

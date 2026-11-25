@@ -49,24 +49,30 @@ function vitalsReader(git = () => null) {
 /** @param {string[]} out 渲染后的各行；取出第 1 行 `♥ HR <值>` 的值 */
 const hrOf = (out) => /^♥ HR (\S+)/.exec(out[0] ?? "")?.[1];
 
-/** @param {number} n @returns {(s: ReturnType<typeof fullSnapshot>) => void} 把累计输出 token 设为 n */
-const output = (n) => (s) => {
+/**
+ * @param {number} n @param {string} state
+ * @returns {(s: ReturnType<typeof fullSnapshot>) => void} 把累计输出 token 设为 n，agent 状态设为 state
+ */
+const reading = (n, state) => (s) => {
   s.thread.usage.total.output_tokens = n;
+  s.thread.agent.state = state;
 };
 
-test("HR 是 Token Rate 换算成每秒的整数：30 秒内输出 600 个 token 时为 10；样本只有 1 个时为 --", () => {
+test("HR 是 Token Rate 换算成每秒的整数：回合 30 秒输出 300 个 token 时为 10；还没有回合时为 --；回合之间保持", () => {
   const { clock, sample } = vitalsReader();
-  assert.equal(hrOf(sample(output(500)).out), "--");
+  assert.equal(hrOf(sample(reading(500, "working")).out), "--");
   clock.now += 30_000;
-  assert.equal(hrOf(sample(output(1_100)).out), "10");
+  assert.equal(hrOf(sample(reading(800, "ready")).out), "10");
+  clock.now += 120_000;
+  assert.equal(hrOf(sample(reading(800, "ready")).out), "10", "空闲 2 分钟后仍是上一个回合的值");
 });
 
 test("HR 四舍五入到整数：89/min 为 1，90/min 为 2", () => {
   for (const [delta, expected] of /** @type {const} */ ([[89, "1"], [90, "2"]])) {
     const { clock, sample } = vitalsReader();
-    sample(output(500));
-    clock.now += 30_000;
-    assert.equal(hrOf(sample(output(500 + delta)).out), expected, `${delta}/min`);
+    sample(reading(500, "working"));
+    clock.now += 60_000;
+    assert.equal(hrOf(sample(reading(500 + delta, "ready")).out), expected, `${delta}/min`);
   }
 });
 

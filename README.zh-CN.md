@@ -72,10 +72,10 @@ Codex 把你的选择保存在 `config.toml` 的 `[tui]` 下：`status_line_prov
 
 ── Mission Control (mission) · Thinking (thinking) ──
   T+00:01:00  ○ THINKING  gpt-5.5/high  /w/acme-app ⎇ master*
-  CTX ▕███░░▏ 55%  5H ▕██░░░▏ 37% ⟳2h14m  WK ▕███░░▏ 52%  BURN ▂▃▄▆▇█ 1.3k/min
+  CTX ▕███░░▏ 55%  5H ▕██░░░▏ 37% ⟳2h14m  WK ▕███░░▏ 52%  BURN ▁▁▁▁█▆ 800/min
 
 ── Vitals (vitals) · Thinking (thinking) ──
-  ♥ HR 21  ⠄⠂⠄⠄⡀⠁⡀⠄⠄⠂  SpO₂ 45%  BP 37/52  gpt-5.5·high
+  ♥ HR 13  ⠄⠂⠄⠄⡀⠁⡀⠄⠄⠂  SpO₂ 45%  BP 37/52  gpt-5.5·high
   BED acme-app ⎇ master*  T+00:01:00
 
 ── Quest (quest) · Thinking (thinking) ──
@@ -132,7 +132,8 @@ npx -y codex-statusline-themes preview --theme capsule --scenario context-danger
 ## 动画
 
 - 只有 agent Busy（`thinking` 或 `working`）时 Theme 才播放动画，每秒前进一帧。
-- agent 不 Busy 时，只冻结动画帧。计时数值照常随时钟更新：T+ 会话计时、重置倒计时和 Token Rate。
+- agent 不 Busy 时，只冻结动画帧。计时数值照常随时钟更新：T+ 会话计时和重置倒计时。
+- Token Rate（Mission Control 的 `BURN`、Vitals 的 `HR`）按回合计算：一个回合的输出 token 数除以这个回合中 agent Busy 的时长。Codex 只在回合结束时更新 token 用量，所以这个值在回合结束时变化，之后保持不变，直到下一个回合结束。`BURN` 折线的每一格是一个回合。
 - T+ 从 Provider 第一次看到这个会话时开始计时。Codex 不提供会话开始时间，所以 Provider 进程重启后 T+ 从零开始。
 
 ## 故障排查

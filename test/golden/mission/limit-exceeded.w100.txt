@@ -1,2 +1,2 @@
 T+00:00:30  ◉ READY  gpt-5.5/high  /w/acme-app ⎇ master*
-CTX ▕██░░░▏ 37%  5H ▕█████▏ 112% ⟳2h14m  WK ▕█████▏ 101%  BURN ▁▁▁▁▁▁ 0/min
+CTX ▕██░░░▏ 37%  5H ▕█████▏ 112% ⟳2h14m  WK ▕█████▏ 101%  BURN ▁▁▁▁▁█ 1.8k/min
