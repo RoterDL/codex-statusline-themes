@@ -142,7 +142,7 @@ Codex CLI 0.171.0 起支持自定义 Statusline（实验功能 `tui_extensions_s
    - 所有 Theme 共用这套阈值，不提供配置项。
 5. **会话历史存储**：只存在内存里，按 `thread.id` 分开记录。每次读取记录时间、是否 Busy 和累计输出 token，由此推导出：
    - **T+ 计时**：从 Provider 第一次看到这个会话开始计算。Snapshot 里没有会话开始时间，所以重启 Provider 后计时会归零。
-   - **Token Rate**：按 Turn 计算，等于这个回合输出 token 增量除以这个回合 Busy 时长，单位是每分钟。Turn 从进入 Busy 的读取开始，到第一次非 Busy 的读取结束；不足 1 秒按 1 秒算。基线是 Turn 开始时最近一次已知的累计输出；还没有任何 token 统计时基线为 0，所以新会话的第一个回合也计入。例如新会话第一个回合 Busy 60 秒、输出 120 个 token，回合结束后显示 `120/min`。累计输出超过基线时才更新，否则保持上一个值：Turn 之间、以及下一个回合 usage 更新之前，都显示上一个回合的值。Turn 结束后才到达的 usage 仍计入这个 Turn，按 Turn 结束时的时长计算。还没有输出过 token 的 Turn 时为"无"。Mission Control 显示为 `/min`，Vitals 的 `HR` 换算成每秒的整数值。两个 Theme 用的是同一个指标。
+   - **Token Rate**：按 Turn 计算，等于这个回合输出 token 增量除以这个回合的时长，单位是每分钟。Turn 从进入 Busy 的读取开始，到第一次既不 Busy 也不是 `waiting` 的读取结束：`waiting` 是 Codex 在回合中等待后台终端，不结束 Turn，这段时间也计入时长；不足 1 秒按 1 秒算。基线是 Turn 开始时最近一次已知的累计输出；还没有任何 token 统计时基线为 0，所以新会话的第一个回合也计入。例如新会话第一个回合 Busy 60 秒、输出 120 个 token，回合结束后显示 `120/min`。累计输出超过基线时才更新，否则保持上一个值：Turn 之间、以及下一个回合 usage 更新之前，都显示上一个回合的值。Turn 结束后才到达的 usage 仍计入这个 Turn，按 Turn 结束时的时长计算。还没有输出过 token 的 Turn 时为"无"。Mission Control 显示为 `/min`，Vitals 的 `HR` 换算成每秒的整数值。两个 Theme 用的是同一个指标。
    - **Token Rate 历史序列**：每个 Turn 一个值，供迷你折线使用。同一个 Turn 里 usage 多次更新时，只更新这一格。
    - **动画帧号**：Busy 时按秒递增；非 Busy 时冻结为静止帧。冻结的只是动画帧，T+、倒计时这些计时数值在空闲时照常随时钟更新。
    - 每个会话的 Token Rate 历史序列有长度上限；超过一定数量的会话后，淘汰最久未访问的会话，防止内存持续增长。
@@ -242,7 +242,7 @@ Codex CLI 0.171.0 起支持自定义 Statusline（实验功能 `tui_extensions_s
 - 仓库里的 `statusline.d.ts` 副本来自 openai/codex（Apache-2.0），需要在仓库里保留来源和许可证说明。
 - Codex 失焦时会把 Statusline 整体变暗，链接也会失效。这是 Codex 的行为，Theme 不需要处理。
 - 一个 Provider 进程可能同时服务多个会话，所以历史数据必须按 `thread.id` 隔离。
-- 12 号工单在真实 Codex 0.172.0 里确认：`usage.total` 每个回合结束才更新，不是流式更新。所以 13 号工单把 Token Rate 改为按 Turn 计算：Busy 期间数值不变，回合结束时更新。
+- 12 号工单在真实 Codex 0.172.0 里确认：`usage.total` 不是流式更新。所以 13 号工单把 Token Rate 改为按 Turn 计算。14 号工单进一步确认：`usage.total` 每次模型请求完成后更新，带工具调用的回合里会更新几次，但往往在工具执行完以后才到达；等待审批时 `agent.state` 保持 `working`，只有等待后台终端时才短暂出现 `waiting`。
 - `♥`、`◆`、`●` 等字符属于 East Asian Ambiguous 宽度。我们按单宽处理；如果用户的终端把这类字符设为双宽（某些中文环境会这样），可能出现错位，需要在 README 里说明。
 - preview 渲染器里语义色和主题色的映射只是近似效果，以真实 Codex 为准。布局部分则是忠实移植，Codex 升级后要和上游的渲染算法重新比对。
 - 0.171.0 起，`tui_extensions_statusline` 就已经以 "Custom status line" 的名字出现在 `/experimental` 里。本机 Codex 版本是 0.172.0。

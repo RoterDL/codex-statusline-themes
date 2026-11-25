@@ -107,6 +107,17 @@ test("回合结束后 usage 才更新时，回合时长仍算到回合结束；�
   assert.match(sample({ output: 600, state: "ready" }).burn, / 120\/min$/);
 });
 
+test("后台终端等待（waiting）不结束回合：working → waiting → working → ready 只占一格，时长算整个回合", () => {
+  const { clock, sample } = missionReader();
+  sample({ output: 500, state: "working" });
+  clock.now += 40_000;
+  sample({ output: 560, state: "waiting" });
+  clock.now += 1_000;
+  sample({ output: 560, state: "working" });
+  clock.now += 19_000;
+  assert.equal(sample({ output: 620, state: "ready" }).burn, "BURN ▁▁▁▁▁█ 120/min", "60 秒 120 个 token");
+});
+
 test("Provider 第一次看到会话时已有累计输出（例如恢复的会话）：基线是这个值，不是 0", () => {
   const { sample, turn } = missionReader();
   assert.match(sample({ output: 18_000, state: "ready" }).burn, / --$/, "还没有回合");

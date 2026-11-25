@@ -1,5 +1,5 @@
 // @ts-check
-// 会话历史存储：只存在内存里，按 thread.id 分开记录。每次读取记录是否 Busy 和累计输出 token，并推导出 Theme 用的派生值。
+// 会话历史存储：只存在内存里，按 thread.id 分开记录。每次读取记录是否在回合中和累计输出 token，并推导出 Theme 用的派生值。
 
 /** @typedef {import("./snapshot.js").View} View */
 
@@ -18,10 +18,11 @@
 
 /**
  * @typedef {{ startMs: number, endMs: number | null, base: number, counted: boolean }} Turn
- *   一个回合：从进入 Busy 的读取开始，到第一次非 Busy 的读取结束（endMs，进行中为 null）；
+ *   一个回合：从进入 Busy 的读取开始，到第一次既不 Busy 也不是 waiting 的读取结束（endMs，进行中为 null）；
+ *   waiting 是 Codex 在回合中等待后台终端，不结束回合；
  *   base 是回合开始时最近一次已知的累计输出 token；counted 表示这个回合已经在历史序列里占了一格
  * @typedef {{
- *   firstSeenMs: number, frame: number, busy: boolean, output: number | null,
+ *   firstSeenMs: number, frame: number, inTurn: boolean, output: number | null,
  *   turn: Turn | null, rates: number[],
  * }} Session
  */
@@ -48,16 +49,18 @@ export function createHistory() {
     record(view, nowMs) {
       const key = view.threadId ?? "";
       // Map 按插入顺序迭代：每次访问都移到末尾，第一个键就是最久未访问的会话
-      const session = sessions.get(key) ?? { firstSeenMs: nowMs, frame: 0, busy: false, output: null, turn: null, rates: [] };
+      const session = sessions.get(key) ?? { firstSeenMs: nowMs, frame: 0, inTurn: false, output: null, turn: null, rates: [] };
       sessions.delete(key);
       sessions.set(key, session);
       if (sessions.size > MAX_SESSIONS) sessions.delete(/** @type {string} */ (sessions.keys().next().value));
 
       const output = view.tokens?.output ?? null;
-      // 还没有任何 token 统计时基线为 0：Codex 的 usage 每个回合结束才更新，新会话的第一个回合期间没有数据
-      if (view.busy && !session.busy) session.turn = { startMs: nowMs, endMs: null, base: output ?? session.output ?? 0, counted: false };
-      if (!view.busy && session.busy && session.turn) session.turn.endMs = nowMs;
-      session.busy = view.busy;
+      // Codex 只在回合中等待后台终端时报告 waiting，它和 Busy 一起算在回合里
+      const inTurn = view.busy || view.state === "waiting";
+      // 还没有任何 token 统计时基线为 0：新会话第一次模型请求完成之前没有 usage
+      if (inTurn && !session.inTurn) session.turn = { startMs: nowMs, endMs: null, base: output ?? session.output ?? 0, counted: false };
+      if (!inTurn && session.inTurn && session.turn) session.turn.endMs = nowMs;
+      session.inTurn = inTurn;
       if (output !== null) {
         recordOutput(session, output, nowMs);
         session.output = output;
@@ -72,7 +75,7 @@ export function createHistory() {
 }
 
 /**
- * 累计输出超过回合基线时，按"这个回合的输出增量 ÷ 这个回合的 Busy 时长"更新 Token Rate；否则保持上一个值。
+ * 累计输出超过回合基线时，按"这个回合的输出增量 ÷ 这个回合的时长"更新 Token Rate；否则保持上一个值。
  * 同一回合多次更新时替换历史序列的最后一格，每个回合只占一格。
  * 回合结束后才到达的 token 仍计入这个回合，计入后回合关闭，之后空闲时的增长不再计入。
  * @param {Session} session @param {number} output 累计输出 token @param {number} nowMs

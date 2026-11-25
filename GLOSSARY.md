@@ -37,9 +37,9 @@ agent 处于 `thinking` 或 `working` 状态。只有 Busy 时 Theme 才播放�
 _Avoid_: active, running, loading
 
 **Turn**:
-agent 从进入 Busy 到回到非 Busy 的一段时间，中文行文写作"回合"。Codex 的 `usage.total` 每个 Turn 结束时才更新一次。
+agent 从进入 Busy 到回到 `ready` 的一段时间，中文行文写作"回合"。中间等待后台终端时的 `waiting` 也算在 Turn 里。Codex 的 `usage.total` 每次模型请求完成后才更新，一个 Turn 里可能更新一次或几次。
 _Avoid_: round, 轮, 轮次
 
 **Token Rate**:
-一个 Turn 的输出 token 增量除以这个 Turn 的 Busy 时长，单位是每分钟。Turn 之间保持最近一个有输出的 Turn 的值。Mission Control 的 `BURN` 和 Vitals 的 `HR` 显示的都是它。
+一个 Turn 的输出 token 增量除以这个 Turn 的时长，单位是每分钟。Turn 之间保持最近一个有输出的 Turn 的值。Mission Control 的 `BURN` 和 Vitals 的 `HR` 显示的都是它。
 _Avoid_: burn rate, throughput, 速度
