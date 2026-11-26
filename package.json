@@ -13,6 +13,14 @@
     "terminal"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RoterDL/codex-statusline-themes.git"
+  },
+  "homepage": "https://github.com/RoterDL/codex-statusline-themes#readme",
+  "bugs": {
+    "url": "https://github.com/RoterDL/codex-statusline-themes/issues"
+  },
   "type": "module",
   "bin": {
     "codex-statusline-themes": "bin/codex-statusline-themes.js"
@@ -28,6 +36,7 @@
   },
   "scripts": {
     "test": "node --test",
+    "prepublishOnly": "npm test",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

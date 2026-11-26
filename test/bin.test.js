@@ -16,7 +16,10 @@ const ZEN_URI = "ui://codex-statusline-themes/zen";
 /** 打包并安装到临时目录，返回包含 bin 的 PATH */
 function installPackedBin() {
   const dir = mkdtempSync(join(tmpdir(), "cst-bin-"));
-  const npmOpts = { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] };
+  // `npm publish --dry-run` 触发 prepublishOnly 时会传下 npm_config_dry_run，子 npm 就不会真的打包和安装，所以去掉它
+  const env = { ...process.env };
+  delete env.npm_config_dry_run;
+  const npmOpts = { cwd: ROOT, encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] };
   const [packed] = JSON.parse(execFileSync("npm", ["pack", "--json", "--pack-destination", dir], npmOpts));
   const app = join(dir, "app");
   mkdirSync(app);
