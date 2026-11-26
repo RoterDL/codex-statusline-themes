@@ -179,6 +179,8 @@ codex mcp add codex-statusline-themes -- node /absolute/path/to/bin/codex-status
 
 To add a Theme, write a render function in `src/themes/` and add it to `THEMES` in `src/themes/index.js`. A Theme id is the MCP tool name that Codex saves in the user's config, so a published id must not be renamed or removed (see `docs/adr/0001-each-theme-is-an-mcp-tool.md`).
 
+`.scratch/` holds the maintainer's specs and tickets. Finished work moves to `.scratch/archive/` and stays there as a design record. To report a bug or request a feature, open a GitHub issue.
+
 ## Third-party sources
 
 - `types/statusline.d.ts` is a verbatim copy from [openai/codex](https://github.com/openai/codex) (tag `rust-v0.172.0`, path `codex-rs/skills/src/assets/samples/create-statusline/references/statusline.d.ts`), licensed under Apache-2.0. See `types/NOTICE`. It is used only for type checking and is not part of the npm package.

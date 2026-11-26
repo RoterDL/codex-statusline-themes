@@ -179,6 +179,8 @@ codex mcp add codex-statusline-themes -- node /absolute/path/to/bin/codex-status
 
 新增 Theme：在 `src/themes/` 里实现一个渲染函数，再把它加进 `src/themes/index.js` 的 `THEMES`。Theme id 就是 Codex 保存在用户配置里的 MCP tool 名，发布后不能改名或删除（见 `docs/adr/0001-each-theme-is-an-mcp-tool.md`）。
 
+`.scratch/` 存放维护者的规格和工单。完成的工作会移到 `.scratch/archive/`，作为设计记录保留。报告 bug 或提出需求，请提 GitHub Issue。
+
 ## 第三方来源
 
 - `types/statusline.d.ts` 原样复制自 [openai/codex](https://github.com/openai/codex)（tag `rust-v0.172.0`，路径 `codex-rs/skills/src/assets/samples/create-statusline/references/statusline.d.ts`），许可证是 Apache-2.0，见 `types/NOTICE`。它只用于类型检查，不包含在 npm 包里。
