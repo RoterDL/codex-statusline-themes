@@ -23,13 +23,16 @@ Terms used below:
 
 ## Install and choose a Theme
 
-1. Register the MCP server:
+1. Install the package from GitHub and register the MCP server. The package is not on npm yet.
 
    ```sh
-   codex mcp add codex-statusline-themes -- npx -y codex-statusline-themes
+   npm install -g github:RoterDL/codex-statusline-themes
+   codex mcp add codex-statusline-themes -- codex-statusline-themes
    ```
 
    Register it in your user-level config (`~/.codex/config.toml`), which is what `codex mcp add` writes. Codex ignores statusline Providers from project-level config.
+
+   To upgrade later, run the `npm install -g` command again and restart Codex.
 
 2. Turn on the experimental feature. Use one of these:
    - In Codex, open `/experimental` and turn on "Custom status line".
@@ -102,8 +105,8 @@ node bin/codex-statusline-themes.js preview --no-color --width 100 --theme vital
 The `preview` command renders the Themes without opening Codex. By default it shows every Theme in every preset scenario, in color.
 
 ```sh
-npx -y codex-statusline-themes preview
-npx -y codex-statusline-themes preview --theme capsule --scenario context-danger --width 80
+codex-statusline-themes preview
+codex-statusline-themes preview --theme capsule --scenario context-danger --width 80
 ```
 
 Options:
@@ -156,10 +159,11 @@ Registering does not select a Theme. Check that "Custom status line" is on, rest
 ## Uninstall
 
 1. Go back to the built-in Statusline. Either open `/statusline` → "Choose a status line provider" and select "Default status line", or delete the `status_line_provider` line under `[tui]` in `~/.codex/config.toml`. Do this first: if the selected Provider's server is gone, Codex shows "Status line unavailable · /statusline".
-2. Remove the MCP server:
+2. Remove the MCP server and the package:
 
    ```sh
    codex mcp remove codex-statusline-themes
+   npm uninstall -g codex-statusline-themes
    ```
 
 3. Optional: turn off "Custom status line" in `/experimental`, or run `codex features disable tui_extensions_statusline`.

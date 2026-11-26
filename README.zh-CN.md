@@ -23,13 +23,16 @@
 
 ## 安装和选择 Theme
 
-1. 注册一个 MCP server：
+1. 从 GitHub 安装这个包，然后注册 MCP server。这个包还没有发布到 npm。
 
    ```sh
-   codex mcp add codex-statusline-themes -- npx -y codex-statusline-themes
+   npm install -g github:RoterDL/codex-statusline-themes
+   codex mcp add codex-statusline-themes -- codex-statusline-themes
    ```
 
    MCP server 只能注册在用户级配置（`~/.codex/config.toml`）里，`codex mcp add` 写入的就是这个文件。Codex 会忽略项目级配置里的 Statusline Provider。
+
+   以后升级时，再运行一次 `npm install -g` 这条命令，然后重启 Codex。
 
 2. 开启实验功能，任选一种方式：
    - 在 Codex 里打开 `/experimental`，开启 "Custom status line"。
@@ -102,8 +105,8 @@ node bin/codex-statusline-themes.js preview --no-color --width 100 --theme vital
 `preview` 命令不打开 Codex 就能渲染 Theme。默认显示全部 Theme 在全部预设场景下的彩色画廊。
 
 ```sh
-npx -y codex-statusline-themes preview
-npx -y codex-statusline-themes preview --theme capsule --scenario context-danger --width 80
+codex-statusline-themes preview
+codex-statusline-themes preview --theme capsule --scenario context-danger --width 80
 ```
 
 选项：
@@ -156,10 +159,11 @@ Codex 会继续使用正在运行的 Provider 进程。重启 Provider 进程（
 ## 卸载
 
 1. 回到内置 Statusline。打开 `/statusline` → "Choose a status line provider"，选择 "Default status line"；或者删除 `~/.codex/config.toml` 中 `[tui]` 下的 `status_line_provider` 这一行。先做这一步：如果已选 Provider 的 server 不存在，Codex 会显示 "Status line unavailable · /statusline"。
-2. 移除 MCP server：
+2. 移除 MCP server 和这个包：
 
    ```sh
    codex mcp remove codex-statusline-themes
+   npm uninstall -g codex-statusline-themes
    ```
 
 3. 可选：在 `/experimental` 里关闭 "Custom status line"，或运行 `codex features disable tui_extensions_statusline`。
