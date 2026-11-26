@@ -1,4 +1,4 @@
-# codex-statusline
+# codex-statusline-themes
 
 为 Codex CLI 提供多套可切换的自定义 Statusline 的开源项目。
 
