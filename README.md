@@ -23,10 +23,10 @@ Terms used below:
 
 ## Install and choose a Theme
 
-1. Install the package from GitHub and register the MCP server. The package is not on npm yet.
+1. Install the package and register the MCP server:
 
    ```sh
-   npm install -g github:RoterDL/codex-statusline-themes
+   npm install -g codex-statusline-themes
    codex mcp add codex-statusline-themes -- codex-statusline-themes
    ```
 

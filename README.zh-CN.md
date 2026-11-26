@@ -23,10 +23,10 @@
 
 ## 安装和选择 Theme
 
-1. 从 GitHub 安装这个包，然后注册 MCP server。这个包还没有发布到 npm。
+1. 安装这个包，然后注册 MCP server：
 
    ```sh
-   npm install -g github:RoterDL/codex-statusline-themes
+   npm install -g codex-statusline-themes
    codex mcp add codex-statusline-themes -- codex-statusline-themes
    ```
 
